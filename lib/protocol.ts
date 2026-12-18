@@ -7,17 +7,27 @@ import type {
 } from './types';
 
 export const CONTEXT_MENU_ID = 'lenstext-select-text';
+export const CAPTURE_REGION_COMMAND = 'capture-region';
 export const OVERLAY_Z_INDEX = 2147483640;
 
 /**
  * Messages sent between Content Script, Background Service Worker, Offscreen Document, and Popup.
  */
 export type LensTextMessage =
-  // Background -> Content: begin acquisition on the last right-clicked <img>
+  // Background -> Content: begin acquisition on the last right-clicked media element
   | {
       type: 'LENSTEXT_START_ANALYSIS';
       requestId: number;
       srcUrl?: string;
+    }
+  // Background -> Content: toggle or start viewport ROI marquee capture
+  | {
+      type: 'LENSTEXT_TOGGLE_ROI_MARQUEE';
+      requestId: number;
+    }
+  // Popup -> Background: start ROI marquee capture in the active tab
+  | {
+      type: 'LENSTEXT_POPUP_START_ROI';
     }
   // Content -> Background: Path A succeeded with direct image bytes (base64 data URL or array buffer transfer)
   | {

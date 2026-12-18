@@ -2,10 +2,12 @@ import type {
   AcquisitionPath,
   InferenceBackend,
   ModelLoadStatus,
+  OverlaySessionMode,
 } from './types';
 
 export type OverlayStatus =
   | 'idle'
+  | 'selecting-region'
   | 'acquiring'
   | 'analyzing'
   | 'active'
@@ -13,6 +15,7 @@ export type OverlayStatus =
 
 export type NoticeKind = 'no-text' | 'error';
 export type TargetOriginType = 'same-origin' | 'cors-blocked';
+export type TargetKind = 'image' | 'video' | 'roi';
 
 export interface TrackedTarget {
   imageId: string;
@@ -20,10 +23,16 @@ export interface TrackedTarget {
   originType: TargetOriginType;
   inDom: boolean;
   inViewport: boolean;
+  kind?: 'image' | 'video';
+  wasPlaying?: boolean;
+  drmProtected?: boolean;
 }
 
 export interface OverlayState {
   status: OverlayStatus;
+  sessionMode: OverlaySessionMode | null;
+  targetKind: TargetKind | null;
+  videoPaused: boolean | null;
   targetImageId: string | null;
   targetLabel: string | null;
   requestId: number | null;
@@ -81,10 +90,41 @@ export type LifecycleEvent =
       label: string;
       originType: TargetOriginType;
       inViewport?: boolean;
+      kind?: 'image' | 'video';
+      wasPlaying?: boolean;
+      drmProtected?: boolean;
+    }
+  | {
+      type: 'RIGHT_CLICK_VIDEO';
+      imageId?: string;
+      videoId?: string;
+      label: string;
+      originType: TargetOriginType;
+      inViewport?: boolean;
+      wasPlaying?: boolean;
+      drmProtected?: boolean;
     }
   | { type: 'TRIGGER_CONTEXT_MENU' }
+  | { type: 'START_ROI_MARQUEE' }
+  | { type: 'CANCEL_ROI_MARQUEE' }
+  | {
+      type: 'COMPLETE_ROI_MARQUEE';
+      width: number;
+      height: number;
+      label?: string;
+    }
   | { type: 'DIRECT_READ_SUCCEEDED'; requestId?: number; force?: boolean }
   | { type: 'DIRECT_READ_BLOCKED_CORS'; requestId?: number }
+  | {
+      type: 'VIDEO_DRM_BLOCKED';
+      requestId?: number;
+      message?: string;
+    }
+  | {
+      type: 'VIDEO_PLAYBACK_CHANGED';
+      imageId?: string;
+      reason?: 'play' | 'seeking' | 'emptied';
+    }
   | {
       type: 'OCR_SUCCEEDED';
       requestId?: number;
@@ -99,6 +139,7 @@ export type LifecycleEvent =
   | { type: 'OCR_FAILED'; requestId?: number; message?: string }
   | { type: 'STALE_OCR_ARRIVED'; requestId?: number }
   | { type: 'USER_SELECTS_TEXT' }
+  | { type: 'SELECT_ALL_TEXT' }
   | { type: 'CLICK_OUTSIDE' }
   | { type: 'DISMISS_OVERLAY' }
   | { type: 'IMAGE_REMOVED_FROM_DOM'; imageId?: string }
@@ -106,12 +147,16 @@ export type LifecycleEvent =
   | { type: 'TOGGLE_VIEWPORT' };
 
 const MAX_HISTORY_ENTRIES = 8;
+const MIN_ROI_SIZE_PX = 8;
 
 export function createInitialState(
   overrides: InitialStateOverrides = {},
 ): LifecycleState {
   const baseOverlay: OverlayState = {
     status: 'idle',
+    sessionMode: null,
+    targetKind: null,
+    videoPaused: null,
     targetImageId: null,
     targetLabel: null,
     requestId: null,
@@ -190,7 +235,21 @@ function diffFields(before: LifecycleState, after: LifecycleState): string[] {
       before.trackedTarget?.inViewport,
       after.trackedTarget?.inViewport,
     ],
+    ['trackedTarget.kind', before.trackedTarget?.kind, after.trackedTarget?.kind],
+    [
+      'trackedTarget.wasPlaying',
+      before.trackedTarget?.wasPlaying,
+      after.trackedTarget?.wasPlaying,
+    ],
+    [
+      'trackedTarget.drmProtected',
+      before.trackedTarget?.drmProtected,
+      after.trackedTarget?.drmProtected,
+    ],
     ['overlay.status', before.overlay.status, after.overlay.status],
+    ['overlay.sessionMode', before.overlay.sessionMode, after.overlay.sessionMode],
+    ['overlay.targetKind', before.overlay.targetKind, after.overlay.targetKind],
+    ['overlay.videoPaused', before.overlay.videoPaused, after.overlay.videoPaused],
     ['overlay.targetLabel', before.overlay.targetLabel, after.overlay.targetLabel],
     ['overlay.requestId', before.overlay.requestId, after.overlay.requestId],
     [
@@ -255,6 +314,9 @@ function finalize(
 
 function clearOverlayFields(overlay: OverlayState): void {
   overlay.status = 'idle';
+  overlay.sessionMode = null;
+  overlay.targetKind = null;
+  overlay.videoPaused = null;
   overlay.targetImageId = null;
   overlay.targetLabel = null;
   overlay.requestId = null;
@@ -265,6 +327,20 @@ function clearOverlayFields(overlay: OverlayState): void {
   overlay.selectionActive = false;
   overlay.transMatrixOpen = false;
   overlay.observersAttached = false;
+}
+
+function ensureEngineWarmupEffects(
+  engine: LifecycleEngineState,
+  effects: string[],
+): void {
+  if (!engine.offscreenReady) {
+    engine.offscreenReady = true;
+    effects.push('Created reusable offscreen document');
+  }
+  if (engine.modelStatus === 'idle' || engine.modelStatus === 'error') {
+    engine.modelStatus = 'loading';
+    effects.push('Loading bundled PP-OCRv4/v5 ONNX models');
+  }
 }
 
 /**
@@ -297,24 +373,42 @@ export function transition(
   const next = cloneState(state);
 
   switch (event.type) {
-    case 'RIGHT_CLICK_IMAGE': {
+    case 'RIGHT_CLICK_IMAGE':
+    case 'RIGHT_CLICK_VIDEO': {
+      const kind =
+        event.type === 'RIGHT_CLICK_VIDEO' ? 'video' : (event.kind ?? 'image');
+      const targetId =
+        event.type === 'RIGHT_CLICK_VIDEO'
+          ? (event.imageId ?? event.videoId ?? 'video-target')
+          : event.imageId;
       next.trackedTarget = {
-        imageId: event.imageId,
+        imageId: targetId,
         label: event.label,
         originType: event.originType,
         inDom: true,
         inViewport: event.inViewport ?? true,
+        kind,
+        ...(event.wasPlaying !== undefined
+          ? { wasPlaying: event.wasPlaying }
+          : {}),
+        ...(event.drmProtected !== undefined
+          ? { drmProtected: event.drmProtected }
+          : {}),
       };
       return finalize(
         state,
         next,
         true,
-        `Recorded right-clicked target: ${event.label} (${
+        `Recorded right-clicked ${kind} target: ${event.label} (${
           event.originType === 'same-origin'
             ? 'same-origin'
             : 'cross-origin / CORS-blocked'
         }).`,
-        ['Content script stores WeakRef to right-clicked <img> & computed object-fit'],
+        [
+          `Content script stores WeakRef to right-clicked <${
+            kind === 'video' ? 'video' : 'img'
+          }> & computed object-fit`,
+        ],
       );
     }
 
@@ -347,9 +441,13 @@ export function transition(
       const replacedPrevious = state.overlay.status !== 'idle';
       const reqId = next.nextRequestId;
       next.nextRequestId += 1;
+      const targetKind = next.trackedTarget.kind ?? 'image';
 
       clearOverlayFields(next.overlay);
       next.overlay.status = 'acquiring';
+      next.overlay.sessionMode = 'element';
+      next.overlay.targetKind = targetKind;
+      next.overlay.videoPaused = targetKind === 'video' ? true : null;
       next.overlay.targetImageId = next.trackedTarget.imageId;
       next.overlay.targetLabel = next.trackedTarget.label;
       next.overlay.requestId = reqId;
@@ -361,13 +459,23 @@ export function transition(
           `Tore down previous overlay (${state.overlay.targetLabel}, request #${state.overlay.requestId})`,
         );
       }
+      if (targetKind === 'video') {
+        if (next.trackedTarget.wasPlaying) {
+          effects.push('Paused playing <video> before capturing frame');
+        }
+        effects.push('Attached play, seeking, and emptied listeners');
+      }
       effects.push(
         `Mounted light-DOM loading portal over ${next.trackedTarget.label} (request #${reqId})`,
       );
       effects.push(
         'Attached ResizeObserver, scroll/resize sync & MutationObserver',
       );
-      effects.push('Attempting Path A: direct full-resolution image read');
+      effects.push(
+        targetKind === 'video'
+          ? 'Attempting Path A: direct video frame read'
+          : 'Attempting Path A: direct full-resolution image read',
+      );
 
       return finalize(
         state,
@@ -376,6 +484,108 @@ export function transition(
         replacedPrevious
           ? `Replaced previous overlay and started acquiring ${next.trackedTarget.label} (request #${reqId}).`
           : `Started acquiring ${next.trackedTarget.label} (request #${reqId}).`,
+        effects,
+      );
+    }
+
+    case 'START_ROI_MARQUEE': {
+      const replacedPrevious = state.overlay.status !== 'idle';
+      clearOverlayFields(next.overlay);
+      next.overlay.status = 'selecting-region';
+      next.overlay.sessionMode = 'roi';
+      next.overlay.targetKind = 'roi';
+      next.overlay.targetLabel = 'Selected Region';
+
+      const effects: string[] = [];
+      if (replacedPrevious) {
+        effects.push(
+          `Tore down previous overlay (${state.overlay.targetLabel}, request #${state.overlay.requestId})`,
+        );
+      }
+      effects.push('Mounted ROI marquee scrim in top-layer host');
+
+      return finalize(
+        state,
+        next,
+        true,
+        replacedPrevious
+          ? 'Replaced previous overlay and entered ROI marquee selection mode.'
+          : 'Entered ROI marquee selection mode.',
+        effects,
+      );
+    }
+
+    case 'CANCEL_ROI_MARQUEE': {
+      if (next.overlay.status !== 'selecting-region') {
+        return finalize(
+          state,
+          next,
+          false,
+          'Cannot cancel ROI marquee: no region selection is active.',
+          [],
+        );
+      }
+
+      clearOverlayFields(next.overlay);
+      return finalize(
+        state,
+        next,
+        true,
+        'Cancelled ROI marquee selection cleanly without starting OCR.',
+        ['Removed ROI marquee scrim'],
+      );
+    }
+
+    case 'COMPLETE_ROI_MARQUEE': {
+      if (next.overlay.status !== 'selecting-region') {
+        return finalize(
+          state,
+          next,
+          false,
+          'Ignored ROI marquee completion: marquee selection is not active.',
+          [],
+        );
+      }
+
+      if (
+        !Number.isFinite(event.width) ||
+        !Number.isFinite(event.height) ||
+        event.width < MIN_ROI_SIZE_PX ||
+        event.height < MIN_ROI_SIZE_PX
+      ) {
+        clearOverlayFields(next.overlay);
+        return finalize(
+          state,
+          next,
+          false,
+          `Cancelled ROI marquee cleanly because selection was smaller than ${MIN_ROI_SIZE_PX}x${MIN_ROI_SIZE_PX} CSS px.`,
+          ['Removed ROI marquee scrim without invoking capture'],
+        );
+      }
+
+      const reqId = next.nextRequestId;
+      next.nextRequestId += 1;
+
+      clearOverlayFields(next.overlay);
+      next.overlay.status = 'analyzing';
+      next.overlay.sessionMode = 'roi';
+      next.overlay.targetKind = 'roi';
+      next.overlay.targetLabel = event.label ?? 'Selected Region';
+      next.overlay.requestId = reqId;
+      next.overlay.acquisitionPath = 'visible-tab-crop';
+      next.overlay.observersAttached = true;
+
+      const effects = [
+        'Hid ROI marquee scrim and waited two animation frames',
+        `Captured visible tab and cropped ${Math.round(event.width)}x${Math.round(event.height)} CSS px ROI`,
+      ];
+      ensureEngineWarmupEffects(next.engine, effects);
+
+      return finalize(
+        state,
+        next,
+        true,
+        `Captured ROI region (${next.overlay.targetLabel}, request #${reqId}). Running on-device OCR.`,
         effects,
       );
     }
@@ -412,18 +622,7 @@ export function transition(
       next.overlay.acquisitionPath = 'direct-full-res';
       next.overlay.status = 'analyzing';
       const effects = ['Sent full-resolution image bytes to offscreen OCR engine'];
-
-      if (!next.engine.offscreenReady) {
-        next.engine.offscreenReady = true;
-        effects.push('Created reusable offscreen document');
-      }
-      if (
-        next.engine.modelStatus === 'idle' ||
-        next.engine.modelStatus === 'error'
-      ) {
-        next.engine.modelStatus = 'loading';
-        effects.push('Loading bundled PP-OCRv4/v5 ONNX models');
-      }
+      ensureEngineWarmupEffects(next.engine, effects);
 
       return finalize(
         state,
@@ -471,18 +670,7 @@ export function transition(
         'Path A blocked by CORS -> invoked chrome.tabs.captureVisibleTab (activeTab)',
         'Computed viewport intersection scaled by devicePixelRatio and sent crop geometry to offscreen engine',
       ];
-
-      if (!next.engine.offscreenReady) {
-        next.engine.offscreenReady = true;
-        effects.push('Created reusable offscreen document');
-      }
-      if (
-        next.engine.modelStatus === 'idle' ||
-        next.engine.modelStatus === 'error'
-      ) {
-        next.engine.modelStatus = 'loading';
-        effects.push('Loading bundled PP-OCRv4/v5 ONNX models');
-      }
+      ensureEngineWarmupEffects(next.engine, effects);
 
       return finalize(
         state,
@@ -490,6 +678,83 @@ export function transition(
         true,
         `Path A blocked by CORS. Fell back to Path B (visible-tab capture + DPR crop) for ${next.overlay.targetLabel}. Running on-device OCR.`,
         effects,
+      );
+    }
+
+    case 'VIDEO_DRM_BLOCKED': {
+      const incomingReqId = event.requestId ?? next.overlay.requestId;
+      if (
+        next.overlay.status !== 'acquiring' ||
+        incomingReqId !== next.overlay.requestId
+      ) {
+        return finalize(
+          state,
+          next,
+          false,
+          'Ignored DRM-blocked event: no matching acquisition is currently running.',
+          [],
+        );
+      }
+
+      if (next.trackedTarget && next.trackedTarget.kind === 'video') {
+        next.trackedTarget.drmProtected = true;
+      }
+      next.overlay.status = 'notice';
+      next.overlay.acquisitionPath = null;
+      next.overlay.noticeKind = 'error';
+      next.overlay.noticeMessage =
+        event.message ?? 'DRM-protected video frames cannot be scanned.';
+
+      return finalize(
+        state,
+        next,
+        true,
+        `Video frame readback blocked by DRM/EME for ${next.overlay.targetLabel}. Showed non-blocking notice.`,
+        ['Detected active video.mediaKeys on SecurityError; skipped Path B fallback'],
+      );
+    }
+
+    case 'VIDEO_PLAYBACK_CHANGED': {
+      if (
+        next.overlay.status === 'idle' ||
+        next.overlay.targetKind !== 'video'
+      ) {
+        return finalize(
+          state,
+          next,
+          false,
+          'Ignored video playback event: no video overlay is currently active.',
+          [],
+        );
+      }
+
+      if (
+        event.imageId !== undefined &&
+        next.overlay.targetImageId !== event.imageId
+      ) {
+        return finalize(
+          state,
+          next,
+          false,
+          'Ignored video playback event for an unrelated video element.',
+          [],
+        );
+      }
+
+      const prevLabel = next.overlay.targetLabel ?? 'video';
+      const prevReqId = next.overlay.requestId;
+      const reason = event.reason ?? 'play';
+      clearOverlayFields(next.overlay);
+
+      return finalize(
+        state,
+        next,
+        true,
+        `Video ${reason} event dismissed overlay for ${prevLabel} and invalidated request #${prevReqId}.`,
+        [
+          'Unmounted light-DOM overlay portal',
+          'Disconnected video playback & DOM observers and invalidated in-flight request',
+        ],
       );
     }
 
@@ -633,6 +898,33 @@ export function transition(
         [
           'Browser fires mouseup / selectionchange in light DOM',
           'Third-party extensions (e.g. TransMatrix) can read selection range directly',
+        ],
+      );
+    }
+
+    case 'SELECT_ALL_TEXT': {
+      if (
+        next.overlay.status !== 'active' ||
+        next.overlay.linesDetected <= 0
+      ) {
+        return finalize(
+          state,
+          next,
+          false,
+          'Cannot select all text: overlay must be active with at least one detected line.',
+          [],
+        );
+      }
+
+      next.overlay.selectionActive = true;
+      return finalize(
+        state,
+        next,
+        true,
+        `Selected all ${next.overlay.linesDetected} recognized text lines via Select All without touching the clipboard.`,
+        [
+          'Populated native light-DOM Selection across recognized .lenstext-line spans',
+          'Browser fired selectionchange; clipboard left untouched',
         ],
       );
     }

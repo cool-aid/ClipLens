@@ -376,6 +376,100 @@ export function computeViewportCropMapping(
   };
 }
 
+/**
+ * Builds `ImageBoxMetrics` for a viewport-space ROI rectangle where OCR runs
+ * at CSS-scaled natural coordinates (`roiRect.width x roiRect.height`).
+ */
+export function computeRoiBoxMetrics(
+  roiRect: Rect,
+  devicePixelRatio: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): ImageBoxMetrics {
+  const width = Math.max(0, roiRect.width);
+  const height = Math.max(0, roiRect.height);
+
+  return {
+    naturalWidth: width,
+    naturalHeight: height,
+    contentBox: {
+      x: roiRect.x,
+      y: roiRect.y,
+      width,
+      height,
+    },
+    objectFit: 'fill',
+    objectPosition: '50% 50%',
+    devicePixelRatio:
+      Number.isFinite(devicePixelRatio) && devicePixelRatio > 0
+        ? devicePixelRatio
+        : 1,
+    viewportWidth: Math.max(0, viewportWidth),
+    viewportHeight: Math.max(0, viewportHeight),
+  };
+}
+
+/**
+ * Clamps a dragged viewport ROI rectangle to `[0..viewportWidth, 0..viewportHeight]`
+ * and computes both the ROI `ImageBoxMetrics` and DPR-scaled `ViewportCropMapping`.
+ *
+ * Returns `null` when the clamped ROI has zero area or `devicePixelRatio <= 0`.
+ */
+export function computeRoiViewportCropMapping(
+  roiRect: Rect,
+  devicePixelRatio: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): { metrics: ImageBoxMetrics; cropMapping: ViewportCropMapping } | null {
+  if (
+    !Number.isFinite(devicePixelRatio) ||
+    devicePixelRatio <= 0 ||
+    !Number.isFinite(viewportWidth) ||
+    !Number.isFinite(viewportHeight) ||
+    viewportWidth <= 0 ||
+    viewportHeight <= 0
+  ) {
+    return null;
+  }
+
+  const clamped = intersectRects(roiRect, {
+    x: 0,
+    y: 0,
+    width: viewportWidth,
+    height: viewportHeight,
+  });
+
+  if (!clamped || clamped.width <= 0 || clamped.height <= 0) {
+    return null;
+  }
+
+  const metrics = computeRoiBoxMetrics(
+    clamped,
+    devicePixelRatio,
+    viewportWidth,
+    viewportHeight,
+  );
+
+  const cropMapping: ViewportCropMapping = {
+    captureCropPx: {
+      x: clamped.x * devicePixelRatio,
+      y: clamped.y * devicePixelRatio,
+      width: clamped.width * devicePixelRatio,
+      height: clamped.height * devicePixelRatio,
+    },
+    naturalRegion: {
+      x: 0,
+      y: 0,
+      width: clamped.width,
+      height: clamped.height,
+    },
+    cropToNaturalScaleX: 1 / devicePixelRatio,
+    cropToNaturalScaleY: 1 / devicePixelRatio,
+  };
+
+  return { metrics, cropMapping };
+}
+
 function mapCropPointToNatural(
   point: Point2D,
   mapping: ViewportCropMapping,

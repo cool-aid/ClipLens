@@ -218,10 +218,14 @@ export class OcrEngine {
     source: string | Uint8Array,
     executionProviders: ('webgpu' | 'wasm')[],
   ): Promise<ort.InferenceSession> {
+    const options: ort.InferenceSession.SessionOptions = {
+      executionProviders,
+      logSeverityLevel: 3,
+    };
     if (typeof source === 'string') {
-      return ort.InferenceSession.create(source, { executionProviders });
+      return ort.InferenceSession.create(source, options);
     }
-    return ort.InferenceSession.create(source, { executionProviders });
+    return ort.InferenceSession.create(source, options);
   }
 
   private async createSessionWithFallback(
@@ -335,6 +339,7 @@ export class OcrEngine {
     };
 
     try {
+      ort.env.logLevel = 'error';
       ort.env.wasm.wasmPaths = chrome.runtime.getURL(ORT_WASM_DIR);
       if (typeof crossOriginIsolated === 'undefined' || !crossOriginIsolated) {
         ort.env.wasm.numThreads = 1;

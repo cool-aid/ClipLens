@@ -59,12 +59,16 @@ export interface EngineStatus {
   errorMessage: string | null;
 }
 
+export type MediaTargetElement = HTMLImageElement | HTMLVideoElement;
+
+export type OverlaySessionMode = 'element' | 'roi';
+
 export type ObjectFitValue = 'fill' | 'contain' | 'cover' | 'none' | 'scale-down';
 
 export interface ImageBoxMetrics {
   naturalWidth: number;
   naturalHeight: number;
-  /** CSS content box of the <img> in viewport coordinates (padding & border excluded). */
+  /** CSS content box of the target element or ROI in viewport coordinates (padding & border excluded). */
   contentBox: Rect;
   objectFit: ObjectFitValue;
   /** Computed CSS object-position string, e.g. "50% 50%" or "0px 100%". */

@@ -1,4 +1,8 @@
-import type { ImageBoxMetrics, ObjectFitValue } from './types';
+import type {
+  ImageBoxMetrics,
+  MediaTargetElement,
+  ObjectFitValue,
+} from './types';
 
 export type DirectImageReadResult =
   | {
@@ -9,7 +13,7 @@ export type DirectImageReadResult =
     }
   | {
       ok: false;
-      reason: 'cors-tainted' | 'not-loaded' | 'error';
+      reason: 'cors-tainted' | 'not-loaded' | 'drm-protected' | 'error';
     };
 
 const VALID_OBJECT_FITS = new Set<ObjectFitValue>([
@@ -20,15 +24,25 @@ const VALID_OBJECT_FITS = new Set<ObjectFitValue>([
   'scale-down',
 ]);
 
+function isVideoElement(el: MediaTargetElement): el is HTMLVideoElement {
+  return (
+    (typeof HTMLVideoElement !== 'undefined' && el instanceof HTMLVideoElement) ||
+    el.tagName === 'VIDEO'
+  );
+}
+
 function parsePixels(value: string): number {
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function normalizeObjectFit(value: string): ObjectFitValue {
+function normalizeObjectFit(
+  value: string,
+  defaultFit: ObjectFitValue = 'fill',
+): ObjectFitValue {
   return VALID_OBJECT_FITS.has(value as ObjectFitValue)
     ? (value as ObjectFitValue)
-    : 'fill';
+    : defaultFit;
 }
 
 function normalizeBackgroundSize(value: string): ObjectFitValue | null {
@@ -80,11 +94,12 @@ function resolveProxyBackgroundFit(
 
 /**
  * Extracts CSS content box, object-fit/position, natural dimensions, and viewport
- * metrics for an <img> element.
+ * metrics for an `<img>` or `<video>` element.
  */
-export function extractImageMetrics(img: HTMLImageElement): ImageBoxMetrics {
-  const rect = img.getBoundingClientRect();
-  const style = window.getComputedStyle(img);
+export function extractMediaMetrics(el: MediaTargetElement): ImageBoxMetrics {
+  const isVideo = isVideoElement(el);
+  const rect = el.getBoundingClientRect();
+  const style = window.getComputedStyle(el);
 
   const borderLeft = parsePixels(style.borderLeftWidth);
   const borderRight = parsePixels(style.borderRightWidth);
@@ -112,10 +127,13 @@ export function extractImageMetrics(img: HTMLImageElement): ImageBoxMetrics {
   const viewportHeight =
     document.documentElement?.clientHeight || window.innerHeight;
 
-  let objectFit = normalizeObjectFit(style.objectFit);
+  let objectFit = normalizeObjectFit(
+    style.objectFit,
+    isVideo ? 'contain' : 'fill',
+  );
   let objectPosition = style.objectPosition || '50% 50%';
-  if (objectFit === 'fill') {
-    const proxyFit = resolveProxyBackgroundFit(img, style);
+  if (!isVideo && objectFit === 'fill') {
+    const proxyFit = resolveProxyBackgroundFit(el, style);
     if (proxyFit) {
       objectFit = proxyFit.objectFit;
       objectPosition = proxyFit.objectPosition;
@@ -123,8 +141,8 @@ export function extractImageMetrics(img: HTMLImageElement): ImageBoxMetrics {
   }
 
   return {
-    naturalWidth: img.naturalWidth,
-    naturalHeight: img.naturalHeight,
+    naturalWidth: isVideo ? el.videoWidth : el.naturalWidth,
+    naturalHeight: isVideo ? el.videoHeight : el.naturalHeight,
     contentBox: {
       x: contentX,
       y: contentY,
@@ -139,6 +157,14 @@ export function extractImageMetrics(img: HTMLImageElement): ImageBoxMetrics {
   };
 }
 
+/**
+ * Extracts CSS content box, object-fit/position, natural dimensions, and viewport
+ * metrics for an `<img>` element.
+ */
+export function extractImageMetrics(img: HTMLImageElement): ImageBoxMetrics {
+  return extractMediaMetrics(img);
+}
+
 function isSecurityError(err: unknown): boolean {
   if (err instanceof DOMException && err.name === 'SecurityError') {
     return true;
@@ -150,7 +176,7 @@ function isSecurityError(err: unknown): boolean {
 }
 
 function drawElementToDataUrl(
-  img: HTMLImageElement,
+  el: MediaTargetElement,
   naturalWidth: number,
   naturalHeight: number,
 ): string {
@@ -161,7 +187,7 @@ function drawElementToDataUrl(
   if (!ctx) {
     throw new Error('Failed to acquire 2D canvas context');
   }
-  ctx.drawImage(img, 0, 0, naturalWidth, naturalHeight);
+  ctx.drawImage(el, 0, 0, naturalWidth, naturalHeight);
   return canvas.toDataURL('image/png');
 }
 
@@ -191,12 +217,63 @@ function isSameOriginUrl(url: string): boolean {
   }
 }
 
+async function tryDirectVideoRead(
+  video: HTMLVideoElement,
+): Promise<DirectImageReadResult> {
+  const haveCurrentData =
+    (typeof HTMLMediaElement !== 'undefined'
+      ? HTMLMediaElement.HAVE_CURRENT_DATA
+      : undefined) ?? 2;
+
+  if (
+    video.readyState < haveCurrentData ||
+    video.videoWidth <= 0 ||
+    video.videoHeight <= 0
+  ) {
+    return { ok: false, reason: 'not-loaded' };
+  }
+
+  const { videoWidth: naturalWidth, videoHeight: naturalHeight } = video;
+  try {
+    const dataUrl = drawElementToDataUrl(video, naturalWidth, naturalHeight);
+    return { ok: true, dataUrl, naturalWidth, naturalHeight };
+  } catch (err) {
+    if (isSecurityError(err)) {
+      return {
+        ok: false,
+        reason: video.mediaKeys ? 'drm-protected' : 'cors-tainted',
+      };
+    }
+    return { ok: false, reason: 'error' };
+  }
+}
+
+/**
+ * Attempts Path A direct full-resolution acquisition for an `<img>` or `<video>`
+ * element. Returns `{ ok: false, reason }` cleanly when readiness, CORS, or DRM
+ * prevents direct pixel readback.
+ */
+export async function tryDirectMediaRead(
+  el: MediaTargetElement,
+): Promise<DirectImageReadResult> {
+  if (isVideoElement(el)) {
+    return tryDirectVideoRead(el);
+  }
+  return tryDirectImageElementRead(el);
+}
+
 /**
  * Attempts Path A direct full-resolution image acquisition for data:, blob:,
  * same-origin, or CORS-allowed images. Returns `{ ok: false, reason: 'cors-tainted' }`
  * cleanly when cross-origin restrictions prevent direct pixel access.
  */
 export async function tryDirectImageRead(
+  img: HTMLImageElement,
+): Promise<DirectImageReadResult> {
+  return tryDirectMediaRead(img);
+}
+
+async function tryDirectImageElementRead(
   img: HTMLImageElement,
 ): Promise<DirectImageReadResult> {
   if (!img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) {
