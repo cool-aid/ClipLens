@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LensText — Overlay Lifecycle &amp; OCR State Prototype</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --err: #b91c1c;
+      --err-soft: #fef2f2;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 32px 20px 64px;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .question {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14.5px;
+      max-width: 78ch;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Outcome banner */
+    .outcome {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .outcome.accepted {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+    .outcome.rejected {
+      background: var(--warn-soft);
+      border-color: #fde68a;
+    }
+    .outcome-title {
+      font-weight: 600;
+    }
+    .outcome-effects {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* State grid */
+    .state-groups {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .state-groups { grid-template-columns: 1fr; }
+    }
+
+    .state-group {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      background: var(--bg);
+    }
+
+    .state-group h3 {
+      margin: 0 0 12px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .field {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding: 6px 8px;
+      margin: 0 -8px;
+      border-radius: 6px;
+      font-size: 13.5px;
+    }
+
+    .field + .field {
+      border-top: 1px solid #e2e8f080;
+    }
+
+    .field.changed {
+      background: var(--accent-soft);
+      outline: 1px solid var(--accent-border);
+    }
+
+    .field-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .field-value {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); border-color: #bbf7d0; }
+    .pill.accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
+    .pill.err { background: var(--err-soft); color: var(--err); border-color: #fecaca; }
+
+    /* Toolbar popup preview strip */
+    .popup-preview {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .popup-preview strong { font-weight: 600; }
+
+    /* Buttons */
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+    }
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.primary:hover:not(:disabled) {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+    }
+    button.reset-btn {
+      padding: 5px 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .action-sections {
+      display: grid;
+      gap: 14px;
+    }
+
+    .action-row-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .button-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Walkthrough tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .scenario-desc {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .step-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+      background: var(--surface-subtle);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .step-item.current .step-num {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .step-item.done .step-num {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: #bbf7d0;
+    }
+
+    .step-btn {
+      flex: 1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .step-item.current .step-btn {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+    .step-item.done .step-btn {
+      color: var(--muted);
+    }
+
+    .step-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* Event history */
+    .history {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      font-size: 13px;
+    }
+    .history li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .history li.rejected {
+      background: var(--warn-soft);
+      border-color: #fde68a;
+    }
+    .history-meta {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Throwaway Logic Prototype · SPEC.md</div>
+      <h1>LensText — Overlay Lifecycle, CORS Fallback &amp; Offscreen OCR State Machine</h1>
+      <p class="question">
+        <strong>Question we are testing:</strong> Does LensText's single-overlay lifecycle hold together across its hardest edge cases —
+        specifically CORS-blocked fallback to visible-tab capture, WebGPU-to-WASM fallback, mid-flight image replacement with stale OCR results arriving late,
+        images removed from the page by SPAs/carousels, and keeping the overlay open when clicking outside into TransMatrix?
+      </p>
+    </header>
+
+    <!-- CURRENT STATE -->
+    <section class="card" aria-label="Current State">
+      <div class="card-header">
+        <div>
+          <h2>Current State</h2>
+          <div class="subtitle">Fields highlighted in blue changed on the last action.</div>
+        </div>
+        <button class="reset-btn" id="resetBtn" type="button">Reset to clean page</button>
+      </div>
+
+      <div id="outcomeBanner" class="outcome"></div>
+
+      <div class="state-groups" id="statePanel"></div>
+
+      <div class="popup-preview" id="popupPreview"></div>
+    </section>
+
+    <!-- GUIDED WALKTHROUGHS -->
+    <section class="card" aria-label="Guided Walkthroughs">
+      <div class="card-header">
+        <div>
+          <h2>Guided Walkthroughs</h2>
+          <div class="subtitle">Pick a scenario tab to reset to a known starting point and step through tricky cases.</div>
+        </div>
+      </div>
+
+      <div class="tabs" id="scenarioTabs" role="tablist"></div>
+      <p class="scenario-desc" id="scenarioDesc"></p>
+      <div class="step-list" id="scenarioSteps"></div>
+    </section>
+
+    <!-- FREE-PLAY ACTIONS -->
+    <section class="card" aria-label="Free-Play Actions">
+      <div class="card-header">
+        <div>
+          <h2>Free-Play Actions</h2>
+          <div class="subtitle">Poke the state machine in any order — including actions that should be ignored or rejected.</div>
+        </div>
+      </div>
+
+      <div class="action-sections" id="freePlay"></div>
+    </section>
+
+    <!-- RECENT HISTORY -->
+    <section class="card" aria-label="Action History">
+      <div class="card-header">
+        <div>
+          <h2>Recent Transitions</h2>
+          <div class="subtitle">Most recent first (last 8 actions).</div>
+        </div>
+      </div>
+      <ul class="history" id="historyList"></ul>
+    </section>
+  </div>
+
+  <!-- =========================================================================
+       PORTABLE PURE MODULE (Liftable into LensText core)
+       Zero DOM, zero window/document references, pure (state, event) => state.
+       ========================================================================= -->
+  <script>
+    const LensTextLifecycle = (() => {
+      function createInitialState(overrides = {}) {
+        const base = {
+          nextRequestId: 1,
+          trackedTarget: null, // { imageId, label, originType: 'same-origin' | 'cors-blocked', inDom: boolean, inViewport: boolean }
+          overlay: {
+            status: 'idle', // 'idle' | 'acquiring' | 'analyzing' | 'active' | 'notice'
+            targetImageId: null,
+            targetLabel: null,
+            requestId: null,
+            acquisitionPath: null, // null | 'direct-full-res' | 'visible-tab-crop'
+            linesDetected: 0,
+            noticeKind: null, // null | 'no-text' | 'error'
+            noticeMessage: null,
+            selectionActive: false,
+            transMatrixOpen: false,
+            observersAttached: false,
+          },
+          engine: {
+            offscreenReady: false,
+            webgpuAvailable: true,
+            resolvedBackend: null, // null | 'webgpu' | 'wasm'
+            modelStatus: 'idle', // 'idle' | 'loading' | 'ready' | 'error'
+          },
+          lastOutcome: {
+            accepted: true,
+            summary: 'Page loaded. LensText is idle and waiting for a right-click on an image.',
+            changedFields: [],
+            effects: [],
+          },
+          history: [],
+        };
+
+        return {
+          ...base,
+          ...overrides,
+          overlay: { ...base.overlay, ...(overrides.overlay || {}) },
+          engine: { ...base.engine, ...(overrides.engine || {}) },
+        };
+      }
+
+      function cloneState(s) {
+        return {
+          ...s,
+          trackedTarget: s.trackedTarget ? { ...s.trackedTarget } : null,
+          overlay: { ...s.overlay },
+          engine: { ...s.engine },
+          lastOutcome: { ...s.lastOutcome, changedFields: [...s.lastOutcome.changedFields], effects: [...s.lastOutcome.effects] },
+          history: [...s.history],
+        };
+      }
+
+      function diffFields(before, after) {
+        const changed = [];
+        const checks = [
+          ['trackedTarget.label', before.trackedTarget?.label, after.trackedTarget?.label],
+          ['trackedTarget.originType', before.trackedTarget?.originType, after.trackedTarget?.originType],
+          ['trackedTarget.inDom', before.trackedTarget?.inDom, after.trackedTarget?.inDom],
+          ['trackedTarget.inViewport', before.trackedTarget?.inViewport, after.trackedTarget?.inViewport],
+          ['overlay.status', before.overlay.status, after.overlay.status],
+          ['overlay.targetLabel', before.overlay.targetLabel, after.overlay.targetLabel],
+          ['overlay.requestId', before.overlay.requestId, after.overlay.requestId],
+          ['overlay.acquisitionPath', before.overlay.acquisitionPath, after.overlay.acquisitionPath],
+          ['overlay.linesDetected', before.overlay.linesDetected, after.overlay.linesDetected],
+          ['overlay.noticeMessage', before.overlay.noticeMessage, after.overlay.noticeMessage],
+          ['overlay.selectionActive', before.overlay.selectionActive, after.overlay.selectionActive],
+          ['overlay.transMatrixOpen', before.overlay.transMatrixOpen, after.overlay.transMatrixOpen],
+          ['overlay.observersAttached', before.overlay.observersAttached, after.overlay.observersAttached],
+          ['engine.offscreenReady', before.engine.offscreenReady, after.engine.offscreenReady],
+          ['engine.webgpuAvailable', before.engine.webgpuAvailable, after.engine.webgpuAvailable],
+          ['engine.resolvedBackend', before.engine.resolvedBackend, after.engine.resolvedBackend],
+          ['engine.modelStatus', before.engine.modelStatus, after.engine.modelStatus],
+        ];
+        for (const [key, a, b] of checks) {
+          if (a !== b) changed.push(key);
+        }
+        return changed;
+      }
+
+      function finalize(before, next, accepted, summary, effects = []) {
+        const changedFields = diffFields(before, next);
+        next.lastOutcome = { accepted, summary, changedFields, effects };
+        next.history = [
+          { accepted, summary, requestId: next.overlay.requestId },
+          ...before.history,
+        ].slice(0, 8);
+        return next;
+      }
+
+      function clearOverlayFields(overlay) {
+        overlay.status = 'idle';
+        overlay.targetImageId = null;
+        overlay.targetLabel = null;
+        overlay.requestId = null;
+        overlay.acquisitionPath = null;
+        overlay.linesDetected = 0;
+        overlay.noticeKind = null;
+        overlay.noticeMessage = null;
+        overlay.selectionActive = false;
+        overlay.transMatrixOpen = false;
+        overlay.observersAttached = false;
+      }
+
+      function transition(state, event) {
+        const next = cloneState(state);
+
+        switch (event.type) {
+          case 'RIGHT_CLICK_IMAGE': {
+            next.trackedTarget = {
+              imageId: event.imageId,
+              label: event.label,
+              originType: event.originType,
+              inDom: true,
+              inViewport: event.inViewport ?? true,
+            };
+            return finalize(
+              state,
+              next,
+              true,
+              `Recorded right-clicked target: ${event.label} (${event.originType === 'same-origin' ? 'same-origin' : 'cross-origin / CORS-blocked'}).`,
+              ['Content script stores WeakRef to right-clicked <img> & computed object-fit']
+            );
+          }
+
+          case 'TRIGGER_CONTEXT_MENU': {
+            if (!next.trackedTarget) {
+              return finalize(
+                state,
+                next,
+                false,
+                'Cannot start LensText: no right-clicked image is tracked on this page.',
+                []
+              );
+            }
+            if (!next.trackedTarget.inDom) {
+              clearOverlayFields(next.overlay);
+              next.overlay.status = 'notice';
+              next.overlay.noticeKind = 'error';
+              next.overlay.noticeMessage = 'That image was removed from the page before analysis started.';
+              return finalize(
+                state,
+                next,
+                false,
+                'Tracked image disappeared before the menu item was clicked. Showed brief error notice instead of mounting.',
+                ['Show brief non-blocking error notice']
+              );
+            }
+
+            const replacedPrevious = state.overlay.status !== 'idle';
+            const reqId = next.nextRequestId;
+            next.nextRequestId += 1;
+
+            clearOverlayFields(next.overlay);
+            next.overlay.status = 'acquiring';
+            next.overlay.targetImageId = next.trackedTarget.imageId;
+            next.overlay.targetLabel = next.trackedTarget.label;
+            next.overlay.requestId = reqId;
+            next.overlay.observersAttached = true;
+
+            const effects = [];
+            if (replacedPrevious) {
+              effects.push(`Tore down previous overlay (${state.overlay.targetLabel}, request #${state.overlay.requestId})`);
+            }
+            effects.push(`Mounted light-DOM loading portal over ${next.trackedTarget.label} (request #${reqId})`);
+            effects.push('Attached ResizeObserver, scroll/resize sync & MutationObserver');
+            effects.push('Attempting Path A: direct full-resolution image read');
+
+            return finalize(
+              state,
+              next,
+              true,
+              replacedPrevious
+                ? `Replaced previous overlay and started acquiring ${next.trackedTarget.label} (request #${reqId}).`
+                : `Started acquiring ${next.trackedTarget.label} (request #${reqId}).`,
+              effects
+            );
+          }
+
+          case 'DIRECT_READ_SUCCEEDED': {
+            if (next.overlay.status !== 'acquiring') {
+              return finalize(state, next, false, 'Ignored direct-read completion: no image acquisition is currently running.', []);
+            }
+            if (next.trackedTarget && next.trackedTarget.originType === 'cors-blocked' && !event.force) {
+              return finalize(
+                state,
+                next,
+                false,
+                `${next.overlay.targetLabel} is cross-origin (CORS-blocked), so direct full-resolution read cannot succeed. Use the CORS fallback action instead.`,
+                []
+              );
+            }
+
+            next.overlay.acquisitionPath = 'direct-full-res';
+            next.overlay.status = 'analyzing';
+            const effects = ['Sent full-resolution image bytes to offscreen OCR engine'];
+
+            if (!next.engine.offscreenReady) {
+              next.engine.offscreenReady = true;
+              effects.push('Created reusable offscreen document');
+            }
+            if (next.engine.modelStatus === 'idle' || next.engine.modelStatus === 'error') {
+              next.engine.modelStatus = 'loading';
+              effects.push('Loading bundled PP-OCRv4/v5 ONNX models');
+            }
+
+            return finalize(
+              state,
+              next,
+              true,
+              `Path A succeeded: reading ${next.overlay.targetLabel} at full natural resolution. Running on-device OCR.`,
+              effects
+            );
+          }
+
+          case 'DIRECT_READ_BLOCKED_CORS': {
+            if (next.overlay.status !== 'acquiring') {
+              return finalize(state, next, false, 'Ignored CORS fallback: no image acquisition is currently running.', []);
+            }
+
+            const inViewport = next.trackedTarget ? next.trackedTarget.inViewport : true;
+            if (!inViewport) {
+              next.overlay.status = 'notice';
+              next.overlay.acquisitionPath = 'visible-tab-crop';
+              next.overlay.noticeKind = 'error';
+              next.overlay.noticeMessage = 'Cross-origin image is scrolled out of view and cannot be captured.';
+              return finalize(
+                state,
+                next,
+                false,
+                'Path A blocked by CORS, and Path B (visible-tab capture) failed because the image is outside the viewport.',
+                ['Show brief error notice on overlay']
+              );
+            }
+
+            next.overlay.acquisitionPath = 'visible-tab-crop';
+            next.overlay.status = 'analyzing';
+            const effects = [
+              'Path A blocked by CORS → invoked chrome.tabs.captureVisibleTab (activeTab)',
+              'Computed viewport intersection scaled by devicePixelRatio and sent crop geometry to offscreen engine',
+            ];
+
+            if (!next.engine.offscreenReady) {
+              next.engine.offscreenReady = true;
+              effects.push('Created reusable offscreen document');
+            }
+            if (next.engine.modelStatus === 'idle' || next.engine.modelStatus === 'error') {
+              next.engine.modelStatus = 'loading';
+              effects.push('Loading bundled PP-OCRv4/v5 ONNX models');
+            }
+
+            return finalize(
+              state,
+              next,
+              true,
+              `Path A blocked by CORS. Fell back to Path B (visible-tab capture + DPR crop) for ${next.overlay.targetLabel}. Running on-device OCR.`,
+              effects
+            );
+          }
+
+          case 'OCR_SUCCEEDED': {
+            const incomingReqId = event.requestId ?? next.overlay.requestId;
+            if (next.overlay.status !== 'analyzing' || incomingReqId !== next.overlay.requestId) {
+              return finalize(
+                state,
+                next,
+                false,
+                `Discarded stale OCR result (request #${incomingReqId ?? 'old'}): overlay is no longer waiting on that request.`,
+                ['No DOM mutation — stale response safely dropped']
+              );
+            }
+
+            const backend = next.engine.webgpuAvailable ? 'webgpu' : 'wasm';
+            next.engine.resolvedBackend = backend;
+            next.engine.modelStatus = 'ready';
+            next.overlay.status = 'active';
+            next.overlay.linesDetected = event.lines ?? 6;
+            next.overlay.noticeKind = null;
+            next.overlay.noticeMessage = null;
+
+            const effects = [
+              `Resolved inference backend: ${backend === 'webgpu' ? 'WebGPU' : 'WASM fallback'}`,
+              next.overlay.acquisitionPath === 'visible-tab-crop'
+                ? 'Normalized cropped OCR boxes back into full natural image coordinates'
+                : 'Mapped natural image OCR boxes through object-fit / object-position',
+              `Mounted ${next.overlay.linesDetected} transparent light-DOM text spans (z-index: 2147483640) + Close (×) button`,
+            ];
+
+            return finalize(
+              state,
+              next,
+              true,
+              `OCR finished via ${backend === 'webgpu' ? 'WebGPU' : 'WASM'}. ${next.overlay.linesDetected} selectable lines are now live over ${next.overlay.targetLabel}.`,
+              effects
+            );
+          }
+
+          case 'OCR_NO_TEXT': {
+            if (next.overlay.status !== 'analyzing') {
+              return finalize(state, next, false, 'Ignored empty OCR result: no OCR job is currently running.', []);
+            }
+            const backend = next.engine.webgpuAvailable ? 'webgpu' : 'wasm';
+            next.engine.resolvedBackend = backend;
+            next.engine.modelStatus = 'ready';
+            next.overlay.status = 'notice';
+            next.overlay.linesDetected = 0;
+            next.overlay.noticeKind = 'no-text';
+            next.overlay.noticeMessage = 'No text detected in this image.';
+
+            return finalize(
+              state,
+              next,
+              true,
+              `OCR completed via ${backend === 'webgpu' ? 'WebGPU' : 'WASM'} with 0 text regions. Showing brief non-blocking notice.`,
+              ['Render brief "No text detected" notice with Close (×) / Escape dismissal']
+            );
+          }
+
+          case 'OCR_FAILED': {
+            if (next.overlay.status !== 'analyzing' && next.overlay.status !== 'acquiring') {
+              return finalize(state, next, false, 'Ignored failure event: nothing is currently acquiring or analyzing.', []);
+            }
+            next.engine.modelStatus = 'error';
+            next.overlay.status = 'notice';
+            next.overlay.noticeKind = 'error';
+            next.overlay.noticeMessage = 'On-device OCR could not analyze this image.';
+
+            return finalize(
+              state,
+              next,
+              true,
+              'Inference failed. Switched overlay to a brief error notice and recorded error state for the toolbar popup.',
+              ['Render brief error notice', 'Expose error state to toolbar status popup']
+            );
+          }
+
+          case 'STALE_OCR_ARRIVED': {
+            const staleId = Math.max(1, (next.overlay.requestId ?? next.nextRequestId) - 1);
+            return finalize(
+              state,
+              next,
+              false,
+              `Stale OCR result from request #${staleId} arrived late and was discarded because active request is ${next.overlay.requestId ? '#' + next.overlay.requestId : 'none'}.`,
+              ['Guard check prevented old image text from overwriting current overlay']
+            );
+          }
+
+          case 'USER_SELECTS_TEXT': {
+            if (next.overlay.status !== 'active') {
+              return finalize(state, next, false, 'Cannot drag-select image text: no active text layer is mounted.', []);
+            }
+            next.overlay.selectionActive = true;
+            return finalize(
+              state,
+              next,
+              true,
+              'User drag-selected text directly on the light-DOM overlay. Native window.getSelection().getRangeAt(0) is populated.',
+              ['Browser fires mouseup / selectionchange in light DOM', 'Third-party extensions (e.g. TransMatrix) can read selection range directly']
+            );
+          }
+
+          case 'CLICK_OUTSIDE': {
+            if (next.overlay.status === 'idle') {
+              return finalize(state, next, true, 'Clicked elsewhere on the page (no overlay active).', []);
+            }
+            if (next.overlay.status === 'active' && next.overlay.selectionActive) {
+              next.overlay.transMatrixOpen = true;
+              return finalize(
+                state,
+                next,
+                true,
+                'Clicked outside onto TransMatrix floating trigger. Overlay intentionally stayed OPEN and kept the selection intact.',
+                ['TransMatrix renders at z-index: 2147483647 above LensText (2147483640)', 'LensText ignores outside clicks by design']
+              );
+            }
+            return finalize(
+              state,
+              next,
+              true,
+              'Clicked outside the image. Overlay intentionally stayed OPEN (only Close ×, Escape, replacement, or DOM removal dismisses it).',
+              ['No dismissal on outside click']
+            );
+          }
+
+          case 'DISMISS_OVERLAY': {
+            if (next.overlay.status === 'idle') {
+              return finalize(state, next, false, 'Nothing to dismiss: no overlay is currently mounted.', []);
+            }
+            const wasLabel = next.overlay.targetLabel || 'notice';
+            const wasRunning = next.overlay.status === 'acquiring' || next.overlay.status === 'analyzing';
+            clearOverlayFields(next.overlay);
+
+            return finalize(
+              state,
+              next,
+              true,
+              wasRunning
+                ? `Dismissed overlay for ${wasLabel} while work was in flight. Any late OCR result will be ignored; offscreen engine stays warm.`
+                : `Dismissed overlay for ${wasLabel} via Close (×) or Escape. Offscreen engine stays warm for the next image.`,
+              ['Removed light-DOM portal from document.body', 'Disconnected ResizeObserver, scroll/resize & MutationObserver']
+            );
+          }
+
+          case 'IMAGE_REMOVED_FROM_DOM': {
+            const targetId = event.imageId ?? next.overlay.targetImageId ?? next.trackedTarget?.imageId;
+            if (!targetId) {
+              return finalize(state, next, false, 'No tracked or active image to remove from the page.', []);
+            }
+
+            let touchedTracked = false;
+            if (next.trackedTarget && next.trackedTarget.imageId === targetId) {
+              next.trackedTarget.inDom = false;
+              touchedTracked = true;
+            }
+
+            if (next.overlay.status !== 'idle' && next.overlay.targetImageId === targetId) {
+              const removedLabel = next.overlay.targetLabel;
+              clearOverlayFields(next.overlay);
+              return finalize(
+                state,
+                next,
+                true,
+                `Host page removed ${removedLabel} from the DOM (e.g. SPA navigation or carousel swap). MutationObserver auto-cleaned the overlay.`,
+                ['MutationObserver detected disconnected <img>', 'Auto-unmounted portal & invalidated any in-flight request']
+              );
+            }
+
+            if (touchedTracked) {
+              return finalize(
+                state,
+                next,
+                true,
+                `Host page removed ${next.trackedTarget.label} from the DOM before LensText was triggered.`,
+                ['Tracked <img> is now marked disconnected']
+              );
+            }
+
+            return finalize(state, next, false, 'Removed image did not match the active overlay or tracked target.', []);
+          }
+
+          case 'TOGGLE_WEBGPU': {
+            next.engine.webgpuAvailable = !next.engine.webgpuAvailable;
+            return finalize(
+              state,
+              next,
+              true,
+              `Simulated hardware environment: WebGPU is now ${next.engine.webgpuAvailable ? 'available' : 'unavailable (will fall back to WASM)'}.`,
+              []
+            );
+          }
+
+          case 'TOGGLE_VIEWPORT': {
+            if (!next.trackedTarget) {
+              return finalize(state, next, false, 'Right-click an image first before scrolling it in or out of view.', []);
+            }
+            next.trackedTarget.inViewport = !next.trackedTarget.inViewport;
+            return finalize(
+              state,
+              next,
+              true,
+              `${next.trackedTarget.label} is now ${next.trackedTarget.inViewport ? 'visible inside the viewport' : 'scrolled completely out of the viewport'}.`,
+              []
+            );
+          }
+
+          default:
+            return finalize(state, next, false, `Unknown action: ${event.type}`, []);
+        }
+      }
+
+      return { createInitialState, transition };
+    })();
+  </script>
+
+  <!-- =========================================================================
+       THROWAWAY PROTOTYPE UI SHELL
+       ========================================================================= -->
+  <script>
+    const SCENARIOS = [
+      {
+        id: 'happy-path',
+        title: '1. Happy Path + TransMatrix',
+        description:
+          'Standard same-origin image with WebGPU available. Watch how the overlay mounts, stays open when clicking outside into TransMatrix, and keeps the offscreen engine warm after Escape dismissal.',
+        setup: () => LensTextLifecycle.createInitialState(),
+        steps: [
+          { label: 'Right-click Image A (same-origin)', hint: 'Tracks the exact <img>', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Manga Page)', originType: 'same-origin' } },
+          { label: 'Click "Select Text with LensText"', hint: 'Mounts loading portal', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Direct full-res read succeeds (Path A)', hint: 'Starts offscreen OCR', event: { type: 'DIRECT_READ_SUCCEEDED' } },
+          { label: 'On-device OCR finishes (6 lines)', hint: 'Mounts light-DOM spans', event: { type: 'OCR_SUCCEEDED', lines: 6 } },
+          { label: 'User drags selection over image text', hint: 'Native light-DOM selection', event: { type: 'USER_SELECTS_TEXT' } },
+          { label: 'User clicks outside onto TransMatrix button', hint: 'Must NOT dismiss overlay', event: { type: 'CLICK_OUTSIDE' } },
+          { label: 'User presses Escape (or clicks ×)', hint: 'Cleans up; engine stays warm', event: { type: 'DISMISS_OVERLAY' } },
+        ],
+      },
+      {
+        id: 'cors-wasm',
+        title: '2. CORS Fallback + WASM',
+        description:
+          'Cross-origin image that blocks direct canvas/fetch reading on a machine without WebGPU. Watch Path A fall back cleanly to visible-tab capture (Path B) and WebGPU fall back to WASM.',
+        setup: () => LensTextLifecycle.createInitialState({ engine: { webgpuAvailable: false } }),
+        steps: [
+          { label: 'Right-click Image B (cross-origin CDN)', hint: 'CORS-blocked image', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (Third-Party Infographic)', originType: 'cors-blocked' } },
+          { label: 'Click "Select Text with LensText"', hint: 'Starts acquisition', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Direct read blocked by CORS → Path B tab capture', hint: 'Uses activeTab + DPR crop', event: { type: 'DIRECT_READ_BLOCKED_CORS' } },
+          { label: 'On-device OCR finishes via WASM fallback', hint: 'Normalizes crop coords back', event: { type: 'OCR_SUCCEEDED', lines: 9 } },
+        ],
+      },
+      {
+        id: 'mid-flight-race',
+        title: '3. Mid-Flight Replacement Race',
+        description:
+          'User triggers LensText on Image A, then immediately switches to Image B before Image A finishes OCR. Watch the request ID guard discard Image A\'s late result so it never overwrites Image B.',
+        setup: () => LensTextLifecycle.createInitialState(),
+        steps: [
+          { label: 'Right-click Image A', hint: 'Target A', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Manga Page)', originType: 'same-origin' } },
+          { label: 'Trigger LensText on Image A', hint: 'Request #1 starts', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Direct read succeeds for Image A', hint: 'OCR running for #1', event: { type: 'DIRECT_READ_SUCCEEDED' } },
+          { label: 'Right-click Image B before #1 finishes', hint: 'Target switches to B', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (Diagram)', originType: 'same-origin' } },
+          { label: 'Trigger LensText on Image B', hint: 'Replaces #1 with Request #2', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Direct read succeeds for Image B', hint: 'OCR running for #2', event: { type: 'DIRECT_READ_SUCCEEDED' } },
+          { label: 'Late OCR result from Image A (#1) arrives', hint: 'Must be discarded!', event: { type: 'STALE_OCR_ARRIVED' } },
+          { label: 'OCR finishes for Image B (#2)', hint: 'Mounts cleanly on Image B', event: { type: 'OCR_SUCCEEDED', lines: 4 } },
+        ],
+      },
+      {
+        id: 'spa-removal',
+        title: '4. Disappearing Image (SPA / Carousel)',
+        description:
+          'Tests two tricky DOM-removal cases: (a) an active overlay whose underlying <img> is removed during SPA navigation, and (b) clicking the context menu after the right-clicked image was already removed.',
+        setup: () => LensTextLifecycle.createInitialState(),
+        steps: [
+          { label: 'Right-click Image A', hint: 'Track image in carousel', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Carousel Slide)', originType: 'same-origin' } },
+          { label: 'Trigger LensText', hint: 'Starts acquisition', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Direct read succeeds & OCR finishes', hint: 'Overlay becomes active', event: { type: 'DIRECT_READ_SUCCEEDED' } },
+          { label: 'Finish OCR (5 lines)', hint: 'Overlay mounted', event: { type: 'OCR_SUCCEEDED', lines: 5 } },
+          { label: 'Carousel removes Image A from DOM', hint: 'Auto-dismisses overlay', event: { type: 'IMAGE_REMOVED_FROM_DOM', imageId: 'img-a' } },
+          { label: 'Try triggering LensText again on that removed image', hint: 'Rejected with brief notice', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+        ],
+      },
+      {
+        id: 'edge-errors',
+        title: '5. Off-Screen CORS & No Text',
+        description:
+          'Tests two edge cases: a CORS-blocked image scrolled off-screen before Path B can capture it, and an image where OCR succeeds cleanly but finds zero text.',
+        setup: () => LensTextLifecycle.createInitialState(),
+        steps: [
+          { label: 'Right-click Image B (cross-origin)', hint: 'CORS-blocked image', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (Third-Party Photo)', originType: 'cors-blocked' } },
+          { label: 'Scroll Image B out of viewport', hint: 'No longer visible on screen', event: { type: 'TOGGLE_VIEWPORT' } },
+          { label: 'Trigger LensText', hint: 'Tries Path A first', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'CORS blocks Path A → Path B tries tab capture', hint: 'Fails cleanly with notice', event: { type: 'DIRECT_READ_BLOCKED_CORS' } },
+          { label: 'Right-click Image A (same-origin photo with no text)', hint: 'Switch to clean photo', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Landscape Photo)', originType: 'same-origin' } },
+          { label: 'Trigger LensText & finish Path A', hint: 'Replaces notice', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Direct read succeeds', hint: 'Runs OCR', event: { type: 'DIRECT_READ_SUCCEEDED' } },
+          { label: 'OCR finishes with 0 text regions', hint: 'Shows "No text detected"', event: { type: 'OCR_NO_TEXT' } },
+        ],
+      },
+    ];
+
+    const FREE_PLAY_GROUPS = [
+      {
+        label: '1. User Triggers & Target',
+        actions: [
+          { label: 'Right-click Image A (same-origin)', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Same-Origin)', originType: 'same-origin' } },
+          { label: 'Right-click Image B (CORS-blocked)', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (CORS-Blocked)', originType: 'cors-blocked' } },
+          { label: 'Click "Select Text with LensText"', primary: true, event: { type: 'TRIGGER_CONTEXT_MENU' } },
+        ],
+      },
+      {
+        label: '2. Acquisition & On-Device OCR',
+        actions: [
+          { label: 'Path A: Direct read succeeds', event: { type: 'DIRECT_READ_SUCCEEDED' } },
+          { label: 'Path B: CORS blocked → Tab capture', event: { type: 'DIRECT_READ_BLOCKED_CORS' } },
+          { label: 'OCR finishes (6 lines found)', event: { type: 'OCR_SUCCEEDED', lines: 6 } },
+          { label: 'OCR finishes (no text)', event: { type: 'OCR_NO_TEXT' } },
+          { label: 'OCR / capture fails', event: { type: 'OCR_FAILED' } },
+          { label: 'Deliver stale OCR result (race)', event: { type: 'STALE_OCR_ARRIVED' } },
+        ],
+      },
+      {
+        label: '3. Selection, Interop & Dismissal',
+        actions: [
+          { label: 'Drag-select text on overlay', event: { type: 'USER_SELECTS_TEXT' } },
+          { label: 'Click outside (e.g. TransMatrix)', event: { type: 'CLICK_OUTSIDE' } },
+          { label: 'Click Close (×) or press Escape', event: { type: 'DISMISS_OVERLAY' } },
+          { label: 'Host page removes image from DOM', event: { type: 'IMAGE_REMOVED_FROM_DOM' } },
+        ],
+      },
+      {
+        label: '4. Environment Toggles',
+        actions: [
+          { label: 'Toggle WebGPU availability', event: { type: 'TOGGLE_WEBGPU' } },
+          { label: 'Toggle tracked image in/out of viewport', event: { type: 'TOGGLE_VIEWPORT' } },
+        ],
+      },
+    ];
+
+    let state = LensTextLifecycle.createInitialState();
+    let activeScenarioId = SCENARIOS[0].id;
+    let scenarioStepIndex = 0;
+
+    function dispatch(event, fromScenario = false) {
+      state = LensTextLifecycle.transition(state, event);
+      if (fromScenario) {
+        scenarioStepIndex += 1;
+      }
+      render();
+    }
+
+    function selectScenario(scenarioId) {
+      activeScenarioId = scenarioId;
+      scenarioStepIndex = 0;
+      const scenario = SCENARIOS.find((s) => s.id === scenarioId);
+      state = scenario.setup();
+      render();
+    }
+
+    function pill(text, tone = '') {
+      return `<span class="pill ${tone}">${text}</span>`;
+    }
+
+    function formatOverlayStatus(status) {
+      switch (status) {
+        case 'idle': return pill('Idle (no overlay)', '');
+        case 'acquiring': return pill('Acquiring image bytes…', 'accent');
+        case 'analyzing': return pill('Running on-device OCR…', 'accent');
+        case 'active': return pill('Active (selectable text live)', 'ok');
+        case 'notice': return pill('Showing brief notice', 'warn');
+        default: return pill(status, '');
+      }
+    }
+
+    function formatModelStatus(status) {
+      switch (status) {
+        case 'idle': return pill('Idle (not loaded yet)', '');
+        case 'loading': return pill('Loading models…', 'accent');
+        case 'ready': return pill('Ready (warm)', 'ok');
+        case 'error': return pill('Error', 'err');
+        default: return pill(status, '');
+      }
+    }
+
+    function fieldRow(key, label, valueHtml) {
+      const changed = state.lastOutcome.changedFields.includes(key) ? ' changed' : '';
+      return `<div class="field${changed}"><span class="field-label">${label}</span><span class="field-value">${valueHtml}</span></div>`;
+    }
+
+    function render() {
+      // 1. Outcome banner
+      const banner = document.getElementById('outcomeBanner');
+      banner.className = `outcome ${state.lastOutcome.accepted ? 'accepted' : 'rejected'}`;
+      const effectsHtml = state.lastOutcome.effects.length
+        ? `<div class="outcome-effects">Side effects: ${state.lastOutcome.effects.join(' · ')}</div>`
+        : '';
+      banner.innerHTML = `<div class="outcome-title">${state.lastOutcome.accepted ? '✓ ' : '⚠ '}${state.lastOutcome.summary}</div>${effectsHtml}`;
+
+      // 2. State panel
+      const t = state.trackedTarget;
+      const o = state.overlay;
+      const e = state.engine;
+
+      document.getElementById('statePanel').innerHTML = `
+        <div class="state-group">
+          <h3>Active Overlay (Page Light DOM)</h3>
+          ${fieldRow('overlay.status', 'Overlay state', formatOverlayStatus(o.status))}
+          ${fieldRow('overlay.targetLabel', 'Mounted on', o.targetLabel || '—')}
+          ${fieldRow('overlay.requestId', 'Active request', o.requestId ? '#' + o.requestId : '—')}
+          ${fieldRow('overlay.acquisitionPath', 'Image path', o.acquisitionPath === 'direct-full-res' ? 'Path A · Full-res direct' : o.acquisitionPath === 'visible-tab-crop' ? 'Path B · Tab capture crop' : '—')}
+          ${fieldRow('overlay.linesDetected', 'Selectable lines', o.status === 'active' ? `${o.linesDetected} spans` : '—')}
+          ${fieldRow('overlay.selectionActive', 'Text selected', o.selectionActive ? pill('Yes (light DOM)', 'ok') : 'No')}
+          ${fieldRow('overlay.transMatrixOpen', 'TransMatrix open', o.transMatrixOpen ? pill('Yes (z-index above)', 'ok') : 'No')}
+          ${fieldRow('overlay.observersAttached', 'Resize/DOM sync', o.observersAttached ? 'Attached' : 'Disconnected')}
+          ${o.noticeMessage ? fieldRow('overlay.noticeMessage', 'Notice text', o.noticeMessage) : ''}
+        </div>
+
+        <div class="state-group">
+          <h3>Tracked Right-Click Target</h3>
+          ${fieldRow('trackedTarget.label', 'Last right-clicked', t ? t.label : 'None yet')}
+          ${fieldRow('trackedTarget.originType', 'Origin policy', t ? (t.originType === 'same-origin' ? 'Same-origin / CORS OK' : 'Cross-origin (CORS-blocked)') : '—')}
+          ${fieldRow('trackedTarget.inDom', 'Still in page DOM', t ? (t.inDom ? pill('Connected', 'ok') : pill('Removed', 'err')) : '—')}
+          ${fieldRow('trackedTarget.inViewport', 'In viewport', t ? (t.inViewport ? 'Visible' : pill('Off-screen', 'warn')) : '—')}
+        </div>
+
+        <div class="state-group">
+          <h3>Offscreen OCR Engine</h3>
+          ${fieldRow('engine.offscreenReady', 'Offscreen document', e.offscreenReady ? pill('Running (reused)', 'ok') : 'Not created yet')}
+          ${fieldRow('engine.webgpuAvailable', 'Device WebGPU', e.webgpuAvailable ? 'Available' : pill('Unavailable', 'warn'))}
+          ${fieldRow('engine.resolvedBackend', 'Active backend', e.resolvedBackend === 'webgpu' ? pill('WebGPU', 'ok') : e.resolvedBackend === 'wasm' ? pill('WASM fallback', 'warn') : 'Not initialized yet')}
+          ${fieldRow('engine.modelStatus', 'Model status', formatModelStatus(e.modelStatus))}
+        </div>
+      `;
+
+      // 3. Minimal Toolbar Status Popup preview
+      const backendLabel = e.resolvedBackend === 'webgpu' ? 'WebGPU' : e.resolvedBackend === 'wasm' ? 'WASM' : 'Not initialized yet';
+      const modelLabel = e.modelStatus === 'ready' ? 'Ready' : e.modelStatus === 'loading' ? 'Loading' : e.modelStatus === 'error' ? 'Error' : 'Idle';
+      document.getElementById('popupPreview').innerHTML = `
+        <div><strong>Toolbar Status Popup preview:</strong> Backend: <strong>${backendLabel}</strong> · Model: <strong>${modelLabel}</strong></div>
+        <div class="subtitle">Right-click any image → Select Text with LensText</div>
+      `;
+
+      // 4. Guided walkthroughs
+      const tabsEl = document.getElementById('scenarioTabs');
+      tabsEl.innerHTML = SCENARIOS.map(
+        (s) => `<button type="button" class="tab-btn${s.id === activeScenarioId ? ' active' : ''}" data-scenario="${s.id}">${s.title}</button>`
+      ).join('');
+      tabsEl.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => selectScenario(btn.dataset.scenario));
+      });
+
+      const scenario = SCENARIOS.find((s) => s.id === activeScenarioId);
+      document.getElementById('scenarioDesc').textContent = scenario.description;
+
+      const stepsEl = document.getElementById('scenarioSteps');
+      stepsEl.innerHTML = scenario.steps
+        .map((step, idx) => {
+          const isDone = idx < scenarioStepIndex;
+          const isCurrent = idx === scenarioStepIndex;
+          const cls = isDone ? 'done' : isCurrent ? 'current' : '';
+          return `
+            <div class="step-item ${cls}">
+              <span class="step-num">${isDone ? '✓' : idx + 1}</span>
+              <button type="button" class="step-btn" data-step="${idx}" ${isCurrent ? '' : 'disabled'}>
+                <span>${step.label}</span>
+                <span class="step-hint">${step.hint}</span>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      stepsEl.querySelectorAll('button[data-step]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.step);
+          dispatch(scenario.steps[idx].event, true);
+        });
+      });
+
+      // 5. Free-play buttons
+      const freePlayEl = document.getElementById('freePlay');
+      freePlayEl.innerHTML = FREE_PLAY_GROUPS.map(
+        (group, gIdx) => `
+          <div>
+            <div class="action-row-label">${group.label}</div>
+            <div class="button-grid">
+              ${group.actions
+                .map(
+                  (a, aIdx) =>
+                    `<button type="button" class="${a.primary ? 'primary' : ''}" data-group="${gIdx}" data-action="${aIdx}">${a.label}</button>`
+                )
+                .join('')}
+            </div>
+          </div>
+        `
+      ).join('');
+
+      freePlayEl.querySelectorAll('button[data-group]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const g = FREE_PLAY_GROUPS[Number(btn.dataset.group)];
+          const a = g.actions[Number(btn.dataset.action)];
+          dispatch(a.event, false);
+        });
+      });
+
+      // 6. History
+      const historyEl = document.getElementById('historyList');
+      if (state.history.length === 0) {
+        historyEl.innerHTML = '<li><span>No actions yet — try a guided walkthrough or click any free-play button.</span></li>';
+      } else {
+        historyEl.innerHTML = state.history
+          .map(
+            (item) => `
+              <li class="${item.accepted ? '' : 'rejected'}">
+                <span>${item.accepted ? '✓ ' : '⚠ '}${item.summary}</span>
+                <span class="history-meta">${item.requestId ? 'req #' + item.requestId : 'idle'}</span>
+              </li>
+            `
+          )
+          .join('');
+      }
+    }
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = LensTextLifecycle.createInitialState();
+      scenarioStepIndex = 0;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
