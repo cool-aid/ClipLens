@@ -1,5 +1,6 @@
 import { defineBackground } from 'wxt/utils/define-background';
 import {
+  CAPTURE_REGION_COMMAND,
   CONTEXT_MENU_ID,
   type LensTextMessage,
   type OffscreenOcrResponse,
@@ -26,7 +27,7 @@ export default defineBackground(() => {
         {
           id: CONTEXT_MENU_ID,
           title: 'Select Text with LensText',
-          contexts: ['image'],
+          contexts: ['image', 'video'],
         },
         () => {
           void chrome.runtime.lastError;
@@ -132,31 +133,126 @@ export default defineBackground(() => {
     windowId: number,
     frameId: number | undefined,
     message: Extract<LensTextMessage, { type: 'LENSTEXT_REQUEST_TAB_CAPTURE' }>,
+    sendResponse: (response: { ok: boolean; error?: string }) => void,
   ): Promise<void> {
+    let screenshotDataUrl: string;
     try {
-      const screenshotDataUrl = await chrome.tabs.captureVisibleTab(windowId, {
+      screenshotDataUrl = await chrome.tabs.captureVisibleTab(windowId, {
         format: 'png',
       });
-
-      await forwardToOffscreenAndDeliver(tabId, frameId, {
-        type: 'LENSTEXT_OFFSCREEN_RUN_OCR',
-        requestId: message.requestId,
-        imageDataUrl: screenshotDataUrl,
-        acquisitionPath: 'visible-tab-crop',
-        naturalWidth: message.metrics.naturalWidth,
-        naturalHeight: message.metrics.naturalHeight,
-        cropMapping: message.cropMapping,
-      });
+      sendResponse({ ok: true });
     } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : 'Failed to capture visible tab';
+      sendResponse({ ok: false, error: errorMessage });
       await sendResultToTab(tabId, frameId, {
         type: 'LENSTEXT_ANALYSIS_RESULT',
         requestId: message.requestId,
         ok: false,
-        error:
-          err instanceof Error
-            ? err.message
-            : 'Failed to capture visible tab for cross-origin image',
+        error: errorMessage,
       });
+      return;
+    }
+
+    void forwardToOffscreenAndDeliver(tabId, frameId, {
+      type: 'LENSTEXT_OFFSCREEN_RUN_OCR',
+      requestId: message.requestId,
+      imageDataUrl: screenshotDataUrl,
+      acquisitionPath: 'visible-tab-crop',
+      naturalWidth: message.metrics.naturalWidth,
+      naturalHeight: message.metrics.naturalHeight,
+      cropMapping: message.cropMapping,
+    });
+  }
+
+  function isCandidatePageTab(tab: chrome.tabs.Tab): boolean {
+    if (tab.id === undefined) {
+      return false;
+    }
+    if (!tab.url) {
+      // Without the "tabs" permission, Chrome omits `url` on non-extension tabs
+      // until activeTab is granted, while exposing `chrome-extension://` URLs.
+      return true;
+    }
+    return (
+      tab.url.startsWith('http://') ||
+      tab.url.startsWith('https://') ||
+      tab.url.startsWith('file://')
+    );
+  }
+
+  function pickMostRecentPageTab(
+    tabs: chrome.tabs.Tab[],
+  ): chrome.tabs.Tab | undefined {
+    return tabs
+      .filter(isCandidatePageTab)
+      .sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+  }
+
+  async function resolveRoiTargetTabId(
+    explicitTabId?: number,
+  ): Promise<number | undefined> {
+    if (explicitTabId !== undefined) {
+      return explicitTabId;
+    }
+
+    const [activeTab] = await chrome.tabs.query({
+      active: true,
+      lastFocusedWindow: true,
+    });
+    if (activeTab && isCandidatePageTab(activeTab)) {
+      return activeTab.id;
+    }
+
+    // When popup.html is opened as a tab, the active tab is chrome-extension://.
+    // Fall back to the most recently accessed webpage tab.
+    const windowTabs = await chrome.tabs.query({ lastFocusedWindow: true });
+    let fallbackTab = pickMostRecentPageTab(windowTabs);
+    if (!fallbackTab) {
+      const allTabs = await chrome.tabs.query({});
+      fallbackTab = pickMostRecentPageTab(allTabs);
+    }
+
+    if (fallbackTab?.id !== undefined) {
+      try {
+        await chrome.tabs.update(fallbackTab.id, { active: true });
+      } catch {
+        // Ignore if tab activation fails; messaging still targets fallbackTab.id.
+      }
+      return fallbackTab.id;
+    }
+
+    return undefined;
+  }
+
+  async function startRoiCaptureInActiveTab(
+    explicitTabId?: number,
+  ): Promise<void> {
+    const targetTabId = await resolveRoiTargetTabId(explicitTabId);
+    if (targetTabId === undefined) {
+      return;
+    }
+
+    const requestId = nextRequestId++;
+    const message: LensTextMessage = {
+      type: 'LENSTEXT_TOGGLE_ROI_MARQUEE',
+      requestId,
+    };
+
+    try {
+      await chrome.tabs.sendMessage(targetTabId, message, { frameId: 0 });
+    } catch {
+      // Content script may not yet be injected on tabs that were already open
+      // before the extension was installed/reloaded. Inject on demand via activeTab.
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: targetTabId, frameIds: [0] },
+          files: ['content-scripts/content.js'],
+        });
+        await chrome.tabs.sendMessage(targetTabId, message, { frameId: 0 });
+      } catch (err) {
+        console.warn('[LensText] Could not start region capture on this page:', err);
+      }
     }
   }
 
@@ -242,6 +338,12 @@ export default defineBackground(() => {
     });
   });
 
+  chrome.commands.onCommand.addListener((command, tab) => {
+    if (command === CAPTURE_REGION_COMMAND) {
+      void startRoiCaptureInActiveTab(tab?.id);
+    }
+  });
+
   chrome.runtime.onMessage.addListener(
     (rawMessage: unknown, sender, sendResponse) => {
       if (!rawMessage || typeof rawMessage !== 'object') {
@@ -249,6 +351,12 @@ export default defineBackground(() => {
       }
 
       const message = rawMessage as LensTextMessage;
+
+      if (message.type === 'LENSTEXT_POPUP_START_ROI') {
+        void startRoiCaptureInActiveTab();
+        sendResponse({ ok: true });
+        return false;
+      }
 
       if (message.type === 'LENSTEXT_ACQUIRED_DIRECT') {
         const tabId = sender.tab?.id;
@@ -270,10 +378,17 @@ export default defineBackground(() => {
         const tabId = sender.tab?.id;
         const windowId = sender.tab?.windowId;
         if (tabId === undefined || windowId === undefined) {
+          sendResponse({ ok: false, error: 'Missing tab context for capture' });
           return false;
         }
-        void handleTabCapture(tabId, windowId, sender.frameId, message);
-        return false;
+        void handleTabCapture(
+          tabId,
+          windowId,
+          sender.frameId,
+          message,
+          sendResponse,
+        );
+        return true;
       }
 
       if (message.type === 'LENSTEXT_GET_ENGINE_STATUS') {

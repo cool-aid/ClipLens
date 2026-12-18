@@ -1,19 +1,38 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
-import { extractImageMetrics, tryDirectImageRead } from '../lib/acquisition';
-import { computeViewportCropMapping } from '../lib/geometry';
+import { extractMediaMetrics, tryDirectMediaRead } from '../lib/acquisition';
+import {
+  computeRoiViewportCropMapping,
+  computeViewportCropMapping,
+} from '../lib/geometry';
 import { OverlayController } from '../lib/overlay/controller';
+import { MarqueeController } from '../lib/overlay/marquee';
 import type { LensTextMessage } from '../lib/protocol';
+import type { MediaTargetElement } from '../lib/types';
 
-function findImageInEvent(event: MouseEvent): HTMLImageElement | null {
+function isMediaTarget(node: unknown): node is MediaTargetElement {
+  return node instanceof HTMLImageElement || node instanceof HTMLVideoElement;
+}
+
+function waitTwoAnimationFrames(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
+  });
+}
+
+function findMediaInEvent(event: MouseEvent): MediaTargetElement | null {
   if (typeof event.composedPath === 'function') {
     for (const node of event.composedPath()) {
-      if (node instanceof HTMLImageElement) {
+      if (isMediaTarget(node)) {
         return node;
       }
     }
   }
 
-  if (event.target instanceof HTMLImageElement) {
+  if (isMediaTarget(event.target)) {
     return event.target;
   }
 
@@ -27,7 +46,7 @@ function findImageInEvent(event: MouseEvent): HTMLImageElement | null {
   if (typeof document.elementsFromPoint === 'function') {
     const hitElements = document.elementsFromPoint(event.clientX, event.clientY);
     for (const el of hitElements) {
-      if (el instanceof HTMLImageElement) {
+      if (isMediaTarget(el)) {
         return el;
       }
     }
@@ -36,27 +55,29 @@ function findImageInEvent(event: MouseEvent): HTMLImageElement | null {
   return null;
 }
 
-function findImageBySrcUrl(srcUrl?: string): HTMLImageElement | null {
+function findMediaBySrcUrl(srcUrl?: string): MediaTargetElement | null {
   if (!srcUrl) {
     return null;
   }
-  const images = Array.from(document.querySelectorAll('img'));
-  for (const img of images) {
-    if (img.currentSrc === srcUrl || img.src === srcUrl) {
-      return img;
+  const mediaElements = Array.from(document.querySelectorAll('img, video')).filter(
+    isMediaTarget,
+  );
+  for (const el of mediaElements) {
+    if (el.currentSrc === srcUrl || el.src === srcUrl) {
+      return el;
     }
   }
   try {
     const decodedTarget = decodeURI(srcUrl);
-    for (const img of images) {
-      const current = img.currentSrc || img.src;
+    for (const el of mediaElements) {
+      const current = el.currentSrc || el.src;
       if (!current) continue;
       if (decodeURI(current) === decodedTarget) {
-        return img;
+        return el;
       }
       try {
         if (new URL(current, window.location.href).href === srcUrl) {
-          return img;
+          return el;
         }
       } catch {
         // ignore invalid URL
@@ -65,8 +86,8 @@ function findImageBySrcUrl(srcUrl?: string): HTMLImageElement | null {
   } catch {
     // ignore malformed URI
   }
-  if (images.length === 1) {
-    return images[0] ?? null;
+  if (mediaElements.length === 1) {
+    return mediaElements[0] ?? null;
   }
   return null;
 }
@@ -81,16 +102,37 @@ export default defineContentScript({
     }
     win.__lenstextContentInitialized = true;
     const overlay = new OverlayController();
-    let lastContextImgRef: WeakRef<HTMLImageElement> | null = null;
+    const marquee = new MarqueeController();
+    let lastContextMediaRef: WeakRef<MediaTargetElement> | null = null;
     let activeRequestId: number | null = null;
+
+    // Ensure Escape always cancels in-flight capture/analysis requests even
+    // during brief async gaps before the overlay mounts its own keydown listener.
+    window.addEventListener(
+      'keydown',
+      (event: KeyboardEvent) => {
+        if (
+          event.key === 'Escape' ||
+          event.key === 'Esc' ||
+          event.code === 'Escape'
+        ) {
+          if (marquee.isActive()) {
+            marquee.cancel();
+          }
+          if (overlay.isActive()) {
+            overlay.dismiss();
+          }
+          activeRequestId = null;
+        }
+      },
+      true,
+    );
 
     document.addEventListener(
       'contextmenu',
       (event: MouseEvent) => {
-        const img = findImageInEvent(event);
-        if (img) {
-          lastContextImgRef = new WeakRef(img);
-        }
+        const media = findMediaInEvent(event);
+        lastContextMediaRef = media ? new WeakRef(media) : null;
       },
       { capture: true, passive: true },
     );
@@ -99,23 +141,34 @@ export default defineContentScript({
       requestId: number,
       srcUrl?: string,
     ): Promise<void> {
-      const trackedImg = lastContextImgRef?.deref() ?? null;
-      const targetImg =
-        trackedImg && trackedImg.isConnected
-          ? trackedImg
-          : findImageBySrcUrl(srcUrl);
+      const trackedMedia = lastContextMediaRef?.deref() ?? null;
+      const target =
+        trackedMedia && trackedMedia.isConnected
+          ? trackedMedia
+          : findMediaBySrcUrl(srcUrl);
 
-      if (!targetImg || !targetImg.isConnected) {
+      if (!target || !target.isConnected) {
         return;
       }
 
+      marquee.cancel();
       activeRequestId = requestId;
-      overlay.startLoading(targetImg, requestId);
 
-      const direct = await tryDirectImageRead(targetImg);
+      if (target instanceof HTMLVideoElement && !target.paused) {
+        target.pause();
+      }
 
-      // Ignore if a newer request replaced this one or the image was removed.
-      if (activeRequestId !== requestId || !targetImg.isConnected) {
+      overlay.startLoading(target, requestId);
+
+      const direct = await tryDirectMediaRead(target);
+
+      // Ignore if a newer request replaced this one, the overlay was dismissed,
+      // or the target element was removed from the DOM.
+      if (
+        activeRequestId !== requestId ||
+        !target.isConnected ||
+        overlay.getActiveRequestId() !== requestId
+      ) {
         return;
       }
 
@@ -130,7 +183,10 @@ export default defineContentScript({
         try {
           await chrome.runtime.sendMessage(message);
         } catch (err) {
-          if (activeRequestId === requestId) {
+          if (
+            activeRequestId === requestId &&
+            overlay.getActiveRequestId() === requestId
+          ) {
             overlay.showNotice(
               requestId,
               err instanceof Error ? err.message : 'Failed to send image for OCR',
@@ -142,18 +198,35 @@ export default defineContentScript({
       }
 
       if (direct.reason === 'not-loaded') {
-        overlay.showNotice(requestId, 'Image is not loaded yet', 'error');
+        overlay.showNotice(
+          requestId,
+          target instanceof HTMLVideoElement
+            ? 'Video frame is not ready yet'
+            : 'Image is not loaded yet',
+          'error',
+        );
+        return;
+      }
+
+      if (direct.reason === 'drm-protected') {
+        overlay.showNotice(
+          requestId,
+          'DRM-protected video frames cannot be scanned',
+          'error',
+        );
         return;
       }
 
       // Path B: CORS-blocked fallback via visible-tab capture.
-      const metrics = extractImageMetrics(targetImg);
+      const metrics = extractMediaMetrics(target);
       const cropMapping = computeViewportCropMapping(metrics);
 
       if (!cropMapping) {
         overlay.showNotice(
           requestId,
-          'Image is outside the visible viewport',
+          target instanceof HTMLVideoElement
+            ? 'Video is outside the visible viewport'
+            : 'Image is outside the visible viewport',
           'info',
         );
         return;
@@ -166,10 +239,22 @@ export default defineContentScript({
         cropMapping,
       };
 
+      overlay.setHiddenForCapture(true);
       try {
+        await waitTwoAnimationFrames();
+        if (
+          activeRequestId !== requestId ||
+          !target.isConnected ||
+          overlay.getActiveRequestId() !== requestId
+        ) {
+          return;
+        }
         await chrome.runtime.sendMessage(captureMessage);
       } catch (err) {
-        if (activeRequestId === requestId) {
+        if (
+          activeRequestId === requestId &&
+          overlay.getActiveRequestId() === requestId
+        ) {
           overlay.showNotice(
             requestId,
             err instanceof Error
@@ -177,6 +262,10 @@ export default defineContentScript({
               : 'Failed to request visible tab capture',
             'error',
           );
+        }
+      } finally {
+        if (overlay.getActiveRequestId() === requestId) {
+          overlay.setHiddenForCapture(false);
         }
       }
     }
@@ -189,6 +278,88 @@ export default defineContentScript({
 
       if (message.type === 'LENSTEXT_START_ANALYSIS') {
         void handleStartAnalysis(message.requestId, message.srcUrl);
+        return;
+      }
+
+      if (message.type === 'LENSTEXT_TOGGLE_ROI_MARQUEE') {
+        if (window !== window.top) {
+          return;
+        }
+
+        if (marquee.isActive()) {
+          marquee.cancel();
+          return;
+        }
+
+        overlay.dismiss();
+        activeRequestId = null;
+
+        marquee.start({
+          onComplete: async (rect) => {
+            const viewportWidth =
+              document.documentElement?.clientWidth || window.innerWidth;
+            const viewportHeight =
+              document.documentElement?.clientHeight || window.innerHeight;
+            const roiPayload = computeRoiViewportCropMapping(
+              rect,
+              window.devicePixelRatio || 1,
+              viewportWidth,
+              viewportHeight,
+            );
+
+            if (!roiPayload) {
+              return;
+            }
+
+            activeRequestId = message.requestId;
+
+            const captureMessage: LensTextMessage = {
+              type: 'LENSTEXT_REQUEST_TAB_CAPTURE',
+              requestId: message.requestId,
+              metrics: roiPayload.metrics,
+              cropMapping: roiPayload.cropMapping,
+            };
+
+            let captureResponse: { ok?: boolean; error?: string } | undefined;
+            try {
+              captureResponse = (await chrome.runtime.sendMessage(
+                captureMessage,
+              )) as { ok?: boolean; error?: string } | undefined;
+            } catch (err) {
+              if (activeRequestId === message.requestId) {
+                overlay.startLoadingRoi(
+                  roiPayload.metrics.contentBox,
+                  message.requestId,
+                );
+                overlay.showNotice(
+                  message.requestId,
+                  err instanceof Error
+                    ? err.message
+                    : 'Failed to request visible tab capture',
+                  'error',
+                );
+              }
+              return;
+            }
+
+            if (activeRequestId !== message.requestId) {
+              return;
+            }
+
+            overlay.startLoadingRoi(
+              roiPayload.metrics.contentBox,
+              message.requestId,
+            );
+
+            if (captureResponse && captureResponse.ok === false) {
+              overlay.showNotice(
+                message.requestId,
+                captureResponse.error || 'Failed to capture visible tab',
+                'error',
+              );
+            }
+          },
+        });
         return;
       }
 

@@ -251,7 +251,37 @@ async function handleRemoveKorean(): Promise<void> {
   }
 }
 
+function isMacPlatform(): boolean {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
+  const nav = navigator as Navigator & {
+    userAgentData?: { platform?: string };
+  };
+  const platform = nav.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
+  return /mac/i.test(platform);
+}
+
+function updateShortcutBadge(): void {
+  const badgeEl = document.getElementById('capture-shortcut-badge');
+  if (badgeEl) {
+    badgeEl.textContent = isMacPlatform() ? 'Cmd+Shift+S' : 'Ctrl+Shift+S';
+  }
+}
+
+function handleCaptureRegionClick(): void {
+  void chrome.runtime
+    .sendMessage({
+      type: 'LENSTEXT_POPUP_START_ROI',
+    } satisfies LensTextMessage)
+    .catch(() => {});
+  window.close();
+}
+
 function wireEvents(): void {
+  document.getElementById('capture-region-btn')?.addEventListener('click', () => {
+    handleCaptureRegionClick();
+  });
   document.getElementById('install-korean-btn')?.addEventListener('click', () => {
     void handleInstallKorean();
   });
@@ -262,6 +292,7 @@ function wireEvents(): void {
 
 if (typeof document !== 'undefined') {
   const init = () => {
+    updateShortcutBadge();
     wireEvents();
     void refreshStatus();
     void refreshPackState();

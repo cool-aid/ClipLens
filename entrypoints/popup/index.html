@@ -39,6 +39,32 @@
     </dl>
 
     <div class="body">
+      <button
+        type="button"
+        id="capture-region-btn"
+        class="btn-capture-region"
+        aria-label="Capture Region"
+      >
+        <span class="capture-btn-content">
+          <svg class="capture-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M2.5 5.5V3.5C2.5 2.95 2.95 2.5 3.5 2.5H5.5M10.5 2.5H12.5C13.05 2.5 13.5 2.95 13.5 3.5V5.5M13.5 10.5V12.5C13.5 13.05 13.05 13.5 12.5 13.5H10.5M5.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V10.5"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+            <path
+              d="M5.75 8H10.25M8 5.75V10.25"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span class="capture-btn-label">Capture Region</span>
+        </span>
+        <kbd id="capture-shortcut-badge" class="shortcut-badge" aria-hidden="true">Ctrl+Shift+S</kbd>
+      </button>
+
       <section class="section" aria-labelledby="pack-heading">
         <div class="section-header">
           <h2 id="pack-heading" class="section-title">Language packs</h2>
@@ -113,7 +139,7 @@
         <path d="M6 6.25H10M8 6.25V10.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
       </svg>
       <p class="tip">
-        Right-click any image, then choose <strong>Select Text with LensText</strong>.
+        Right-click any image or video, or use <strong>Capture Region</strong> (<span class="tip-shortcut">Ctrl+Shift+S</span> / <span class="tip-shortcut">Cmd+Shift+S</span>).
       </p>
     </footer>
   </main>
