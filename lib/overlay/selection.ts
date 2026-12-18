@@ -200,3 +200,54 @@ export function resolveCaretAtPoint(
     offset: resolveCharOffset(closest, clientX, clientY, range),
   };
 }
+
+function findFirstAndLastNonEmptyTextNodes(
+  spans: readonly HTMLSpanElement[],
+): { first: Text; last: Text } | null {
+  let first: Text | null = null;
+  let last: Text | null = null;
+
+  for (const span of spans) {
+    for (let i = 0; i < span.childNodes.length; i++) {
+      const child = span.childNodes[i];
+      if (child && child.nodeType === Node.TEXT_NODE) {
+        const textNode = child as Text;
+        if (textNode.data.length > 0) {
+          if (!first) {
+            first = textNode;
+          }
+          last = textNode;
+        }
+      }
+    }
+  }
+
+  if (!first || !last) {
+    return null;
+  }
+  return { first, last };
+}
+
+/**
+ * Creates a native DOM selection spanning all non-empty text nodes in `spans`
+ * in reading order without touching the clipboard.
+ */
+export function selectAllLineSpans(spans: readonly HTMLSpanElement[]): boolean {
+  const nodes = findFirstAndLastNonEmptyTextNodes(spans);
+  if (!nodes) {
+    return false;
+  }
+
+  const selection = window.getSelection();
+  if (!selection) {
+    return false;
+  }
+
+  selection.setBaseAndExtent(
+    nodes.first,
+    0,
+    nodes.last,
+    nodes.last.data.length,
+  );
+  return true;
+}

@@ -1,11 +1,29 @@
-import { extractImageMetrics } from '../acquisition';
+import { extractMediaMetrics } from '../acquisition';
 import {
   computeOverlayClipBox,
+  computeRoiBoxMetrics,
   mapNaturalLineToViewport,
 } from '../geometry';
-import type { OcrLine, OcrResult } from '../types';
-import { type CaretPoint, resolveCaretAtPoint } from './selection';
-import { ensureOverlayStyles, OVERLAY_ROOT_ID } from './styles';
+import type {
+  ImageBoxMetrics,
+  MediaTargetElement,
+  OcrLine,
+  OcrResult,
+  OverlaySessionMode,
+  Rect,
+} from '../types';
+import {
+  type CaretPoint,
+  resolveCaretAtPoint,
+  selectAllLineSpans,
+} from './selection';
+import {
+  ensureOverlayStyles,
+  OVERLAY_ROOT_ID,
+  resolveOverlayMountHost,
+  syncOverlayMountHost,
+  unmountOverlayRoot,
+} from './styles';
 
 const NOTICE_AUTO_DISMISS_MS = 4000;
 const MIN_SCALE = 0.2;
@@ -13,6 +31,22 @@ const MAX_SCALE = 5;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function isEscapeKey(event: KeyboardEvent): boolean {
+  return (
+    event.key === 'Escape' ||
+    event.key === 'Esc' ||
+    event.code === 'Escape'
+  );
+}
+
+function focusWindowSafely(): void {
+  try {
+    window.focus();
+  } catch {
+    // Ignore focus errors in restricted frames.
+  }
 }
 
 function collectOrderedLines(result: OcrResult): OcrLine[] {
@@ -33,15 +67,19 @@ function collectOrderedLines(result: OcrResult): OcrLine[] {
 /**
  * Manages the single active light-DOM LensText overlay on a page.
  *
- * Mounts a `position: fixed` portal directly on `document.body` (never a Shadow
- * Root) so standard `window.getSelection().getRangeAt(0)` works seamlessly with
+ * Mounts a `position: fixed` portal directly in the active top-layer host
+ * (`document.fullscreenElement ?? document.body`, never a Shadow Root) so
+ * standard `window.getSelection().getRangeAt(0)` works seamlessly with
  * third-party selection extensions such as TransMatrix.
  */
 export class OverlayController {
-  private targetImg: HTMLImageElement | null = null;
+  private sessionMode: OverlaySessionMode | null = null;
+  private targetEl: MediaTargetElement | null = null;
+  private roiRect: Rect | null = null;
   private activeRequestId: number | null = null;
   private rootEl: HTMLDivElement | null = null;
   private linesLayerEl: HTMLDivElement | null = null;
+  private selectAllBtn: HTMLButtonElement | null = null;
   private statusEl: HTMLDivElement | null = null;
   private lineEntries: Array<{ line: OcrLine; span: HTMLSpanElement }> = [];
 
@@ -55,8 +93,46 @@ export class OverlayController {
     this.scheduleGeometrySync();
   };
 
+  private readonly onFullscreenChange = (): void => {
+    if (!this.rootEl) {
+      return;
+    }
+    // ROI overlays are anchored to fixed viewport coordinates from the prior
+    // view, and browsers consume Escape to exit fullscreen without firing
+    // keydown — dismiss ROI overlays cleanly on any fullscreen transition.
+    if (this.sessionMode === 'roi') {
+      this.dismiss();
+      return;
+    }
+    if (
+      this.sessionMode === 'element' &&
+      (!this.targetEl || !this.targetEl.isConnected)
+    ) {
+      this.dismiss();
+      return;
+    }
+    const mountTarget = resolveOverlayMountHost();
+    if (!mountTarget) {
+      this.dismiss();
+      return;
+    }
+    syncOverlayMountHost(this.rootEl, mountTarget);
+    this.syncGeometry();
+    this.scheduleGeometrySync();
+  };
+
+  private readonly onNavigationChange = (): void => {
+    if (this.sessionMode === 'roi') {
+      this.dismiss();
+    }
+  };
+
+  private readonly onVideoPlaybackChanged = (): void => {
+    this.dismiss();
+  };
+
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
+    if (isEscapeKey(event)) {
       this.dismiss();
     }
   };
@@ -72,7 +148,7 @@ export class OverlayController {
     if (event.target instanceof Node && this.rootEl?.contains(event.target)) {
       const targetEl =
         event.target instanceof Element ? event.target : event.target.parentElement;
-      if (!targetEl?.closest('.lenstext-close')) {
+      if (!targetEl?.closest('.lenstext-controls')) {
         event.preventDefault();
       }
     }
@@ -174,66 +250,93 @@ export class OverlayController {
   }
 
   getTargetImage(): HTMLImageElement | null {
-    return this.targetImg;
+    return this.targetEl instanceof HTMLImageElement ? this.targetEl : null;
+  }
+
+  getTargetElement(): MediaTargetElement | null {
+    return this.targetEl;
   }
 
   isActive(): boolean {
-    return this.rootEl !== null && this.targetImg !== null;
+    return this.rootEl !== null;
+  }
+
+  selectAll(): boolean {
+    return selectAllLineSpans(this.lineEntries.map((entry) => entry.span));
   }
 
   /**
-   * Starts a new overlay session on `img`, tearing down any previously active
-   * overlay to enforce the single-active-overlay invariant.
+   * Temporarily hides or restores the active overlay root during visible-tab
+   * screenshot capture so loading pills or controls never appear in screenshots.
    */
-  startLoading(img: HTMLImageElement, requestId: number): void {
+  setHiddenForCapture(hidden: boolean): void {
+    if (!this.rootEl) {
+      return;
+    }
+    if (hidden) {
+      this.rootEl.setAttribute('data-lenstext-capture-hidden', 'true');
+      this.rootEl.style.visibility = 'hidden';
+      this.rootEl.style.pointerEvents = 'none';
+    } else {
+      this.rootEl.removeAttribute('data-lenstext-capture-hidden');
+      this.rootEl.style.visibility = '';
+      this.rootEl.style.pointerEvents = '';
+    }
+  }
+
+  /**
+   * Starts a new element-bound overlay session on `target` (image or video),
+   * tearing down any previously active overlay to enforce the single-active-overlay
+   * invariant.
+   */
+  startLoading(target: MediaTargetElement, requestId: number): void {
     this.dismiss();
 
-    if (!img.isConnected || !document.body) {
+    if (!target.isConnected) {
       return;
     }
 
-    ensureOverlayStyles(document);
-
-    this.targetImg = img;
+    this.sessionMode = 'element';
+    this.targetEl = target;
+    this.roiRect = null;
     this.activeRequestId = requestId;
 
-    const root = document.createElement('div');
-    root.id = OVERLAY_ROOT_ID;
-    root.setAttribute('data-lenstext-state', 'loading');
-    root.setAttribute('data-lenstext-request-id', String(requestId));
-
-    const linesLayer = document.createElement('div');
-    linesLayer.className = 'lenstext-lines-layer';
-
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'lenstext-close';
-    closeBtn.setAttribute('aria-label', 'Close LensText overlay');
-    closeBtn.title = 'Close (Esc)';
-    closeBtn.textContent = '×';
-    closeBtn.addEventListener('mousedown', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    closeBtn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
+    const isVideo = target instanceof HTMLVideoElement;
+    if (
+      !this.mountOverlayRoot(
+        requestId,
+        isVideo ? 'Analyzing video frame…' : 'Analyzing image…',
+      )
+    ) {
       this.dismiss();
-    });
+      return;
+    }
 
-    root.appendChild(linesLayer);
-    root.appendChild(closeBtn);
-    linesLayer.addEventListener('mousedown', this.onLinesLayerMouseDown);
-    root.addEventListener('dragstart', this.onDragStart);
-    root.addEventListener('click', this.onLinkClickGuard);
+    this.attachObservers(target);
+    if (isVideo) {
+      this.attachVideoListeners(target);
+    }
+    this.syncGeometry();
+  }
 
-    document.body.appendChild(root);
+  /**
+   * Starts a new viewport-ROI overlay session anchored to `rect`, tearing down
+   * any previously active overlay.
+   */
+  startLoadingRoi(rect: Rect, requestId: number): void {
+    this.dismiss();
 
-    this.rootEl = root;
-    this.linesLayerEl = linesLayer;
-    this.setStatus('Analyzing image…', 'loading');
+    this.sessionMode = 'roi';
+    this.targetEl = null;
+    this.roiRect = { ...rect };
+    this.activeRequestId = requestId;
 
-    this.attachObservers(img);
+    if (!this.mountOverlayRoot(requestId, 'Analyzing region…')) {
+      this.dismiss();
+      return;
+    }
+
+    this.attachObservers(null);
     this.syncGeometry();
   }
 
@@ -241,18 +344,20 @@ export class OverlayController {
    * Renders recognized OCR lines into the active light-DOM overlay.
    */
   renderResult(requestId: number, result: OcrResult): void {
-    if (
-      requestId !== this.activeRequestId ||
-      !this.rootEl ||
-      !this.linesLayerEl ||
-      !this.targetImg
-    ) {
+    if (requestId !== this.activeRequestId || !this.rootEl || !this.linesLayerEl) {
       return;
     }
 
-    if (!this.targetImg.isConnected) {
-      this.dismiss();
-      return;
+    if (this.sessionMode === 'element') {
+      if (!this.targetEl || !this.targetEl.isConnected) {
+        this.dismiss();
+        return;
+      }
+    } else if (this.sessionMode === 'roi') {
+      if (!this.roiRect) {
+        this.dismiss();
+        return;
+      }
     }
 
     this.clearNoticeTimer();
@@ -262,6 +367,9 @@ export class OverlayController {
     const lines = collectOrderedLines(result);
     if (lines.length === 0) {
       this.rootEl.setAttribute('data-lenstext-state', 'empty');
+      if (this.selectAllBtn) {
+        this.selectAllBtn.hidden = true;
+      }
       this.setStatus('No text detected', 'info');
       this.scheduleAutoDismiss();
       this.syncGeometry();
@@ -282,6 +390,9 @@ export class OverlayController {
     }
 
     this.linesLayerEl.appendChild(fragment);
+    if (this.selectAllBtn) {
+      this.selectAllBtn.hidden = false;
+    }
     this.syncGeometry();
   }
 
@@ -298,6 +409,9 @@ export class OverlayController {
     }
 
     this.clearNoticeTimer();
+    if (this.selectAllBtn) {
+      this.selectAllBtn.hidden = true;
+    }
     this.rootEl.setAttribute(
       'data-lenstext-state',
       variant === 'error' ? 'error' : 'empty',
@@ -328,43 +442,78 @@ export class OverlayController {
       this.mutationObserver = null;
     }
 
+    if (this.targetEl instanceof HTMLVideoElement) {
+      this.targetEl.removeEventListener('play', this.onVideoPlaybackChanged);
+      this.targetEl.removeEventListener('seeking', this.onVideoPlaybackChanged);
+      this.targetEl.removeEventListener('emptied', this.onVideoPlaybackChanged);
+    }
+
     window.removeEventListener('scroll', this.onScrollOrResize, true);
     window.removeEventListener('resize', this.onScrollOrResize, true);
     window.removeEventListener('keydown', this.onKeyDown, true);
+    window.removeEventListener('popstate', this.onNavigationChange);
+    window.removeEventListener('hashchange', this.onNavigationChange);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
 
     if (this.linesLayerEl) {
       this.linesLayerEl.removeEventListener('mousedown', this.onLinesLayerMouseDown);
     }
 
     if (this.rootEl) {
+      this.clearOwnedSelection(this.rootEl);
       this.rootEl.removeEventListener('dragstart', this.onDragStart);
       this.rootEl.removeEventListener('click', this.onLinkClickGuard);
-      this.rootEl.remove();
+      unmountOverlayRoot(this.rootEl);
       this.rootEl = null;
     }
 
     this.linesLayerEl = null;
+    this.selectAllBtn = null;
     this.statusEl = null;
     this.lineEntries = [];
-    this.targetImg = null;
+    this.targetEl = null;
+    this.roiRect = null;
+    this.sessionMode = null;
     this.activeRequestId = null;
   }
 
   /**
    * Recomputes the overlay clip box and all line span transforms from current
-   * image layout metrics.
+   * media element or ROI viewport metrics.
    */
   syncGeometry(): void {
-    if (!this.rootEl || !this.targetImg) {
+    if (!this.rootEl) {
       return;
     }
 
-    if (!this.targetImg.isConnected) {
-      this.dismiss();
+    let metrics: ImageBoxMetrics;
+    if (this.sessionMode === 'element') {
+      if (!this.targetEl) {
+        return;
+      }
+      if (!this.targetEl.isConnected) {
+        this.dismiss();
+        return;
+      }
+      metrics = extractMediaMetrics(this.targetEl);
+    } else if (this.sessionMode === 'roi') {
+      if (!this.roiRect) {
+        return;
+      }
+      const viewportWidth =
+        window.innerWidth || document.documentElement?.clientWidth || 0;
+      const viewportHeight =
+        window.innerHeight || document.documentElement?.clientHeight || 0;
+      metrics = computeRoiBoxMetrics(
+        this.roiRect,
+        window.devicePixelRatio || 1,
+        viewportWidth,
+        viewportHeight,
+      );
+    } else {
       return;
     }
 
-    const metrics = extractImageMetrics(this.targetImg);
     const clip = computeOverlayClipBox(metrics);
 
     if (clip.width <= 0 || clip.height <= 0) {
@@ -437,24 +586,112 @@ export class OverlayController {
     }
   }
 
-  private attachObservers(img: HTMLImageElement): void {
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => {
-        this.scheduleGeometrySync();
-      });
-      this.resizeObserver.observe(img);
+  private mountOverlayRoot(requestId: number, loadingMessage: string): boolean {
+    const mountTarget = resolveOverlayMountHost();
+    if (!mountTarget) {
+      return false;
     }
 
-    if (typeof MutationObserver !== 'undefined' && document.body) {
-      this.mutationObserver = new MutationObserver(() => {
-        if (!this.targetImg || !this.targetImg.isConnected) {
-          this.dismiss();
-        }
-      });
-      this.mutationObserver.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
+    ensureOverlayStyles(document);
+
+    const root = document.createElement('div');
+    root.id = OVERLAY_ROOT_ID;
+    root.setAttribute('data-lenstext-state', 'loading');
+    root.setAttribute('data-lenstext-request-id', String(requestId));
+
+    const linesLayer = document.createElement('div');
+    linesLayer.className = 'lenstext-lines-layer';
+
+    const controls = document.createElement('div');
+    controls.className = 'lenstext-controls';
+
+    const selectAllBtn = document.createElement('button');
+    selectAllBtn.type = 'button';
+    selectAllBtn.className = 'lenstext-select-all';
+    selectAllBtn.setAttribute('aria-label', 'Select all');
+    selectAllBtn.title = 'Select all text';
+    selectAllBtn.textContent = 'Select All';
+    selectAllBtn.hidden = true;
+    selectAllBtn.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    selectAllBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      focusWindowSafely();
+      this.selectAll();
+    });
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'lenstext-close';
+    closeBtn.setAttribute('aria-label', 'Close LensText overlay');
+    closeBtn.title = 'Close (Esc)';
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    closeBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.dismiss();
+    });
+
+    controls.appendChild(selectAllBtn);
+    controls.appendChild(closeBtn);
+    root.appendChild(linesLayer);
+    root.appendChild(controls);
+
+    linesLayer.addEventListener('mousedown', this.onLinesLayerMouseDown);
+    root.addEventListener('dragstart', this.onDragStart);
+    root.addEventListener('click', this.onLinkClickGuard);
+
+    syncOverlayMountHost(root, mountTarget);
+
+    this.rootEl = root;
+    this.linesLayerEl = linesLayer;
+    this.selectAllBtn = selectAllBtn;
+    this.setStatus(loadingMessage, 'loading');
+    focusWindowSafely();
+    return true;
+  }
+
+  private clearOwnedSelection(root: HTMLElement): void {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+      return;
+    }
+    const anchorInside =
+      selection.anchorNode !== null && root.contains(selection.anchorNode);
+    const focusInside =
+      selection.focusNode !== null && root.contains(selection.focusNode);
+    if (anchorInside || focusInside) {
+      selection.removeAllRanges();
+    }
+  }
+
+  private attachObservers(target: MediaTargetElement | null): void {
+    if (target) {
+      if (typeof ResizeObserver !== 'undefined') {
+        this.resizeObserver = new ResizeObserver(() => {
+          this.scheduleGeometrySync();
+        });
+        this.resizeObserver.observe(target);
+      }
+
+      if (typeof MutationObserver !== 'undefined' && document.body) {
+        this.mutationObserver = new MutationObserver(() => {
+          if (!this.targetEl || !this.targetEl.isConnected) {
+            this.dismiss();
+          }
+        });
+        this.mutationObserver.observe(document.body, {
+          childList: true,
+          subtree: true,
+        });
+      }
     }
 
     window.addEventListener('scroll', this.onScrollOrResize, {
@@ -466,6 +703,15 @@ export class OverlayController {
       passive: true,
     });
     window.addEventListener('keydown', this.onKeyDown, true);
+    window.addEventListener('popstate', this.onNavigationChange);
+    window.addEventListener('hashchange', this.onNavigationChange);
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+  }
+
+  private attachVideoListeners(video: HTMLVideoElement): void {
+    video.addEventListener('play', this.onVideoPlaybackChanged);
+    video.addEventListener('seeking', this.onVideoPlaybackChanged);
+    video.addEventListener('emptied', this.onVideoPlaybackChanged);
   }
 
   private scheduleGeometrySync(): void {

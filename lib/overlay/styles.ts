@@ -1,15 +1,21 @@
 import { OVERLAY_Z_INDEX } from '../protocol';
 
 export const OVERLAY_ROOT_ID = 'lenstext-overlay-root';
+export const MARQUEE_ROOT_ID = 'lenstext-marquee-root';
 export const OVERLAY_STYLE_ID = 'lenstext-overlay-styles';
 
 export const OVERLAY_STYLES = `
 #${OVERLAY_ROOT_ID} {
   position: fixed !important;
+  inset: auto;
+  right: auto !important;
+  bottom: auto !important;
   z-index: ${OVERLAY_Z_INDEX} !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
   background: transparent !important;
   box-sizing: border-box !important;
   pointer-events: auto !important;
@@ -31,6 +37,12 @@ export const OVERLAY_STYLES = `
   user-select: none !important;
   -webkit-user-select: none !important;
   cursor: text !important;
+}
+
+#${OVERLAY_ROOT_ID}[data-lenstext-capture-hidden="true"],
+#${OVERLAY_ROOT_ID}[data-lenstext-capture-hidden="true"] * {
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 #${OVERLAY_ROOT_ID} .lenstext-lines-layer {
@@ -89,11 +101,66 @@ export const OVERLAY_STYLES = `
   color: transparent !important;
 }
 
-#${OVERLAY_ROOT_ID} .lenstext-close {
+#${OVERLAY_ROOT_ID} .lenstext-controls {
   position: absolute !important;
   top: 6px !important;
   right: 6px !important;
   z-index: 2 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+#${OVERLAY_ROOT_ID} .lenstext-select-all {
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 9999px !important;
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 22px !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  cursor: pointer !important;
+  opacity: 0.9 !important;
+  transition: opacity 120ms ease, background-color 120ms ease !important;
+}
+
+#${OVERLAY_ROOT_ID} .lenstext-select-all[hidden] {
+  display: none !important;
+}
+
+#${OVERLAY_ROOT_ID} .lenstext-select-all:hover {
+  opacity: 1 !important;
+  background: rgba(15, 23, 42, 0.95) !important;
+}
+
+#${OVERLAY_ROOT_ID} .lenstext-select-all:focus-visible {
+  outline: 2px solid #60a5fa !important;
+  outline-offset: 2px !important;
+}
+
+#${OVERLAY_ROOT_ID} .lenstext-close {
+  position: relative !important;
+  flex-shrink: 0 !important;
   width: 24px !important;
   height: 24px !important;
   margin: 0 !important;
@@ -183,6 +250,73 @@ export const OVERLAY_STYLES = `
     transform: rotate(360deg);
   }
 }
+
+#${MARQUEE_ROOT_ID} {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  z-index: ${OVERLAY_Z_INDEX + 1} !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: rgba(15, 23, 42, 0.42) !important;
+  box-sizing: border-box !important;
+  cursor: crosshair !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  overflow: hidden !important;
+}
+
+#${MARQUEE_ROOT_ID}[data-dragging="true"] {
+  background: transparent !important;
+}
+
+#${MARQUEE_ROOT_ID} .lenstext-marquee-box {
+  position: fixed !important;
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1.5px solid rgba(248, 250, 252, 0.95) !important;
+  outline: 1px solid rgba(37, 99, 235, 0.85) !important;
+  background: transparent !important;
+  box-shadow: 0 0 0 99999px rgba(15, 23, 42, 0.42) !important;
+  box-sizing: border-box !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+#${MARQUEE_ROOT_ID}[data-dragging="true"] .lenstext-marquee-box {
+  display: block !important;
+}
+
+#${MARQUEE_ROOT_ID} .lenstext-marquee-hint {
+  position: fixed !important;
+  top: 16px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 2 !important;
+  margin: 0 !important;
+  padding: 6px 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 9999px !important;
+  background: rgba(15, 23, 42, 0.86) !important;
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
 `;
 
 /**
@@ -200,4 +334,96 @@ export function ensureOverlayStyles(doc: Document = document): HTMLStyleElement 
   const parent = doc.head || doc.documentElement;
   parent.appendChild(style);
   return style;
+}
+
+export interface OverlayMountTarget {
+  host: HTMLElement;
+  useTopLayerPopover: boolean;
+}
+
+function isReplacedFullscreenElement(el: Element): boolean {
+  return (
+    el instanceof HTMLVideoElement ||
+    el instanceof HTMLImageElement ||
+    el instanceof HTMLCanvasElement ||
+    el instanceof HTMLIFrameElement
+  );
+}
+
+/**
+ * Resolves the host element for light-DOM overlays/marquees.
+ *
+ * Replaced elements (e.g. `<video>`) render appended children as invisible 0x0
+ * fallback content, so when one is `document.fullscreenElement` we mount into
+ * `document.body` and promote via `popover="manual"` + `showPopover()`.
+ */
+export function resolveOverlayMountHost(): OverlayMountTarget | null {
+  const fsEl = document.fullscreenElement;
+  if (fsEl instanceof HTMLElement) {
+    if (isReplacedFullscreenElement(fsEl)) {
+      if (!document.body) {
+        return null;
+      }
+      return { host: document.body, useTopLayerPopover: true };
+    }
+    return { host: fsEl, useTopLayerPopover: false };
+  }
+  if (!document.body) {
+    return null;
+  }
+  return { host: document.body, useTopLayerPopover: false };
+}
+
+/**
+ * Mounts or re-mounts `root` into `target` and syncs top-layer `popover="manual"`
+ * promotion cleanly.
+ */
+export function syncOverlayMountHost(
+  root: HTMLElement,
+  target: OverlayMountTarget,
+): void {
+  if (!target.useTopLayerPopover && root.hasAttribute('popover')) {
+    if (typeof root.hidePopover === 'function') {
+      try {
+        root.hidePopover();
+      } catch {
+        // Ignore if popover is already closed.
+      }
+    }
+    root.removeAttribute('popover');
+  }
+
+  if (root.parentElement !== target.host) {
+    target.host.appendChild(root);
+  }
+
+  if (target.useTopLayerPopover) {
+    if (!root.hasAttribute('popover')) {
+      root.setAttribute('popover', 'manual');
+    }
+    if (typeof root.showPopover === 'function') {
+      try {
+        root.showPopover();
+      } catch {
+        // Ignore if already open or unsupported in environment.
+      }
+    }
+  }
+}
+
+/**
+ * Closes any active top-layer popover state and removes `root` from the DOM.
+ */
+export function unmountOverlayRoot(root: HTMLElement): void {
+  if (root.hasAttribute('popover')) {
+    if (typeof root.hidePopover === 'function') {
+      try {
+        root.hidePopover();
+      } catch {
+        // Ignore if already closed.
+      }
+    }
+    root.removeAttribute('popover');
+  }
+  root.remove();
 }
