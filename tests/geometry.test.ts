@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   computeOverlayClipBox,
   computeRenderedImageRect,
+  computeRoiBoxMetrics,
+  computeRoiViewportCropMapping,
   computeViewportCropMapping,
   mapCropQuadToNatural,
   mapCropRectToNatural,
@@ -512,5 +514,156 @@ describe('mapNaturalLineToViewport', () => {
       metrics,
     );
     expect(clippedRight.visible).toBe(false);
+  });
+});
+
+describe('ROI metrics and viewport crop mapping', () => {
+  it('builds 1:1 CSS-pixel ImageBoxMetrics via computeRoiBoxMetrics', () => {
+    const metrics = computeRoiBoxMetrics(
+      { x: 120, y: 80, width: 320, height: 180 },
+      2,
+      1280,
+      800,
+    );
+
+    expect(metrics).toEqual({
+      naturalWidth: 320,
+      naturalHeight: 180,
+      contentBox: { x: 120, y: 80, width: 320, height: 180 },
+      objectFit: 'fill',
+      objectPosition: '50% 50%',
+      devicePixelRatio: 2,
+      viewportWidth: 1280,
+      viewportHeight: 800,
+    });
+
+    const style = mapNaturalLineToViewport(
+      {
+        quad: [
+          [20, 10],
+          [180, 10],
+          [180, 40],
+          [20, 40],
+        ],
+        bbox: { x: 20, y: 10, width: 160, height: 30 },
+        angle: 0,
+        orientation: 'horizontal',
+      },
+      metrics,
+    );
+
+    expect(style.visible).toBe(true);
+    expect(style.left).toBeCloseTo(20, 6);
+    expect(style.top).toBeCloseTo(10, 6);
+    expect(style.width).toBeCloseTo(160, 6);
+    expect(style.height).toBeCloseTo(30, 6);
+  });
+
+  it('computes DPR-scaled crop mapping and round-trips crop coords back to ROI CSS space', () => {
+    const result = computeRoiViewportCropMapping(
+      { x: 100, y: 50, width: 300, height: 150 },
+      2,
+      1280,
+      800,
+    );
+
+    expect(result).not.toBeNull();
+    expect(result!.metrics).toEqual({
+      naturalWidth: 300,
+      naturalHeight: 150,
+      contentBox: { x: 100, y: 50, width: 300, height: 150 },
+      objectFit: 'fill',
+      objectPosition: '50% 50%',
+      devicePixelRatio: 2,
+      viewportWidth: 1280,
+      viewportHeight: 800,
+    });
+    expect(result!.cropMapping).toEqual({
+      captureCropPx: { x: 200, y: 100, width: 600, height: 300 },
+      naturalRegion: { x: 0, y: 0, width: 300, height: 150 },
+      cropToNaturalScaleX: 0.5,
+      cropToNaturalScaleY: 0.5,
+    });
+
+    // OCR detects a line inside the 600x300 device-pixel crop at [40..240, 20..70]
+    const cropQuad: Quad = [
+      [40, 20],
+      [240, 20],
+      [240, 70],
+      [40, 70],
+    ];
+    const naturalQuad = mapCropQuadToNatural(cropQuad, result!.cropMapping);
+    expect(naturalQuad).toEqual([
+      [20, 10],
+      [120, 10],
+      [120, 35],
+      [20, 35],
+    ]);
+
+    const mappedRect = mapCropRectToNatural(
+      { x: 40, y: 20, width: 200, height: 50 },
+      result!.cropMapping,
+    );
+    expect(mappedRect).toEqual({ x: 20, y: 10, width: 100, height: 25 });
+  });
+
+  it('clamps ROI rectangle to viewport bounds', () => {
+    const result = computeRoiViewportCropMapping(
+      { x: -40, y: 700, width: 240, height: 200 },
+      1.5,
+      1280,
+      800,
+    );
+
+    expect(result).not.toBeNull();
+    expect(result!.metrics.contentBox).toEqual({
+      x: 0,
+      y: 700,
+      width: 200,
+      height: 100,
+    });
+    expect(result!.metrics.naturalWidth).toBe(200);
+    expect(result!.metrics.naturalHeight).toBe(100);
+    expect(result!.cropMapping.captureCropPx).toEqual({
+      x: 0,
+      y: 1050,
+      width: 300,
+      height: 150,
+    });
+  });
+
+  it('returns null for zero-area, offscreen, or non-positive DPR ROI requests', () => {
+    expect(
+      computeRoiViewportCropMapping(
+        { x: 10, y: 10, width: 0, height: 100 },
+        1,
+        1280,
+        800,
+      ),
+    ).toBeNull();
+    expect(
+      computeRoiViewportCropMapping(
+        { x: 1300, y: 10, width: 100, height: 100 },
+        1,
+        1280,
+        800,
+      ),
+    ).toBeNull();
+    expect(
+      computeRoiViewportCropMapping(
+        { x: 10, y: 10, width: 100, height: 100 },
+        0,
+        1280,
+        800,
+      ),
+    ).toBeNull();
+    expect(
+      computeRoiViewportCropMapping(
+        { x: 10, y: 10, width: 100, height: 100 },
+        1,
+        0,
+        800,
+      ),
+    ).toBeNull();
   });
 });
