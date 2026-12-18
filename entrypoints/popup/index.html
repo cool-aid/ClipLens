@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LensText</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <h1 class="title">LensText</h1>
+        <span id="status-badge" class="status-text" data-status="idle">Idle</span>
+      </header>
+
+      <dl class="metrics">
+        <div class="row">
+          <dt>Recognition mode</dt>
+          <dd id="model-value">EN / ZH / JA</dd>
+        </div>
+      </dl>
+
+      <section class="section" aria-labelledby="pack-heading">
+        <div class="section-header">
+          <h2 id="pack-heading" class="section-title">Language packs</h2>
+          <span id="korean-meta" class="section-meta">EN / ZH / JA</span>
+        </div>
+
+        <div id="korean-install-row" class="install-block">
+          <p class="hint">
+            Includes English, Chinese, and Japanese offline. Add Korean Hangul (13.4 MB) for automatic Korean detection.
+          </p>
+          <button type="button" id="install-korean-btn" class="btn-primary">
+            Install Korean OCR
+          </button>
+        </div>
+
+        <div id="korean-progress" class="progress-block" hidden>
+          <span id="korean-progress-text" class="progress-text">Downloading Korean OCR…</span>
+          <div class="progress-track" aria-hidden="true">
+            <div id="korean-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="korean-installed-block" class="installed-block" hidden>
+          <p class="hint">
+            Automatically detects English, Chinese, Japanese, and Korean text.
+          </p>
+          <div id="korean-remove-row" class="installed-footer">
+            <span id="korean-size" class="section-meta">Korean installed</span>
+            <button type="button" id="remove-korean-btn" class="btn-remove">Remove</button>
+          </div>
+        </div>
+      </section>
+
+      <p id="error-message" class="error" role="alert" hidden></p>
+
+      <footer class="footer">
+        <p class="tip">Right-click any image, then choose Select Text with LensText.</p>
+      </footer>
+    </main>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
