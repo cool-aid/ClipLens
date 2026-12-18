@@ -1,0 +1,7 @@
+node_modules/
+.wxt/
+.output/
+public/ort/
+public/models/
+*.log
+.DS_Store

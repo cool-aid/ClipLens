@@ -1,0 +1,28 @@
+{
+  "name": "lenstext",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "On-demand Live Text overlay Chrome extension with fully on-device WebGPU/WASM OCR and light-DOM text selection.",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepare:ort": "node scripts/prepare-ort-assets.mjs",
+    "prepare:models": "node scripts/prepare-ocr-models.mjs",
+    "prepare:assets": "npm run prepare:ort && npm run prepare:models",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "onnxruntime-web": "^1.21.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.315",
+    "happy-dom": "^17.4.4",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
+    "wxt": "^0.20.6"
+  }
+}
