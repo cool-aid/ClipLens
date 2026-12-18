@@ -1,65 +1,124 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LensText</title>
-    <link rel="stylesheet" href="./style.css" />
-  </head>
-  <body>
-    <main class="popup">
-      <header class="header">
-        <h1 class="title">LensText</h1>
-        <span id="status-badge" class="status-text" data-status="idle">Idle</span>
-      </header>
 
-      <dl class="metrics">
-        <div class="row">
-          <dt>Recognition mode</dt>
-          <dd id="model-value">EN / ZH / JA</dd>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LensText</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+  <main class="popup">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="/icon/48.png" width="26" height="26" alt="" class="brand-icon" />
         </div>
-      </dl>
+        <div class="brand-copy">
+          <h1 class="title">LensText</h1>
+          <p class="subtitle">On-device OCR</p>
+        </div>
+      </div>
 
+      <span id="status-badge" class="status-pill" data-status="idle" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-label">Idle</span>
+      </span>
+    </header>
+
+    <dl class="telemetry" aria-label="Engine status">
+      <div class="telemetry-cell">
+        <dt class="telemetry-label">Engine</dt>
+        <dd id="engine-value" class="telemetry-value">Standby</dd>
+      </div>
+      <div class="telemetry-cell">
+        <dt class="telemetry-label">Recognition</dt>
+        <dd id="model-value" class="telemetry-value">EN · ZH · JA</dd>
+      </div>
+    </dl>
+
+    <div class="body">
       <section class="section" aria-labelledby="pack-heading">
         <div class="section-header">
           <h2 id="pack-heading" class="section-title">Language packs</h2>
-          <span id="korean-meta" class="section-meta">EN / ZH / JA</span>
+          <span id="korean-meta" class="section-meta">3 scripts offline</span>
         </div>
 
-        <div id="korean-install-row" class="install-block">
-          <p class="hint">
-            Includes English, Chinese, and Japanese offline. Add Korean Hangul (13.4 MB) for automatic Korean detection.
-          </p>
-          <button type="button" id="install-korean-btn" class="btn-primary">
-            Install Korean OCR
-          </button>
-        </div>
-
-        <div id="korean-progress" class="progress-block" hidden>
-          <span id="korean-progress-text" class="progress-text">Downloading Korean OCR…</span>
-          <div class="progress-track" aria-hidden="true">
-            <div id="korean-progress-fill" class="progress-fill"></div>
+        <div class="pack-list">
+          <div class="pack-row">
+            <div class="pack-info">
+              <div class="pack-name">English, Chinese &amp; Japanese</div>
+              <div class="pack-sub">Bundled</div>
+            </div>
+            <span class="pack-pill pack-pill-active">
+              <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+              Active
+            </span>
           </div>
-        </div>
 
-        <div id="korean-installed-block" class="installed-block" hidden>
-          <p class="hint">
-            Automatically detects English, Chinese, Japanese, and Korean text.
-          </p>
-          <div id="korean-remove-row" class="installed-footer">
-            <span id="korean-size" class="section-meta">Korean installed</span>
-            <button type="button" id="remove-korean-btn" class="btn-remove">Remove</button>
+          <div class="pack-row pack-row-korean">
+            <div class="pack-row-top">
+              <div class="pack-info">
+                <div class="pack-name">Korean (Hangul)</div>
+                <div id="korean-size" class="pack-sub">13.4 MB · Auto-detected</div>
+              </div>
+
+              <div id="korean-install-row" class="pack-action">
+                <button type="button" id="install-korean-btn" class="btn-install">
+                  <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M8 2.75V10.25M8 10.25L5 7.25M8 10.25L11 7.25M3 12.75H13" stroke="currentColor"
+                      stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  Install
+                </button>
+              </div>
+
+              <div id="korean-installed-block" class="pack-action" hidden>
+                <button type="button" id="remove-korean-btn" class="btn-remove">
+                  Remove
+                </button>
+              </div>
+            </div>
+
+            <div id="korean-progress" class="progress-block" hidden>
+              <div class="progress-header">
+                <span id="korean-progress-text" class="progress-text">Downloading Korean OCR…</span>
+              </div>
+              <div class="progress-track" aria-hidden="true">
+                <div id="korean-progress-fill" class="progress-fill"></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <p id="error-message" class="error" role="alert" hidden></p>
+      <div id="error-box" class="error-banner" role="alert" hidden>
+        <svg class="error-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.5" />
+          <path d="M8 4.75V8.5M8 11.25H8.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <p id="error-message" class="error-text"></p>
+      </div>
+    </div>
 
-      <footer class="footer">
-        <p class="tip">Right-click any image, then choose Select Text with LensText.</p>
-      </footer>
-    </main>
+    <footer class="footer">
+      <svg class="footer-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d="M2.5 5.5V3.5C2.5 2.95 2.95 2.5 3.5 2.5H5.5M10.5 2.5H12.5C13.05 2.5 13.5 2.95 13.5 3.5V5.5M13.5 10.5V12.5C13.5 13.05 13.05 13.5 12.5 13.5H10.5M5.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V10.5"
+          stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+        <path d="M6 6.25H10M8 6.25V10.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+      </svg>
+      <p class="tip">
+        Right-click any image, then choose <strong>Select Text with LensText</strong>.
+      </p>
+    </footer>
+  </main>
 
-    <script type="module" src="./main.ts"></script>
-  </body>
+  <script type="module" src="./main.ts"></script>
+</body>
+
 </html>

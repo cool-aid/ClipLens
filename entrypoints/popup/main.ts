@@ -5,7 +5,7 @@ import {
   KOREAN_HOST_ORIGINS,
 } from '../../lib/ocr/model-store';
 import type { LensTextMessage } from '../../lib/protocol';
-import type { EngineStatus, OcrLanguagePack } from '../../lib/types';
+import type { EngineStatus, InferenceBackend, OcrLanguagePack } from '../../lib/types';
 
 let koreanPackInstalled = false;
 let lastEngineStatus: EngineStatus | null = null;
@@ -24,21 +24,54 @@ function formatModelStatus(status: EngineStatus['modelStatus']): string {
   }
 }
 
+function formatBackend(backend: InferenceBackend | null): string {
+  switch (backend) {
+    case 'webgpu':
+      return 'WebGPU';
+    case 'wasm':
+      return 'WASM';
+    default:
+      return 'Standby';
+  }
+}
+
 function formatRecognitionMode(
   installed: boolean,
   status: EngineStatus | null,
 ): string {
   if (!installed) {
-    return 'EN / ZH / JA';
+    return 'EN · ZH · JA';
   }
   if (status?.modelStatus === 'ready' && status.activePack) {
     return formatDetectedPackLabel(status.activePack);
   }
-  return 'Auto (EN / ZH / JA / KO)';
+  return 'Auto (4 scripts)';
 }
 
 function formatDetectedPackLabel(pack: OcrLanguagePack): string {
-  return pack === 'korean' ? 'Auto · Korean (KO)' : 'Auto · EN / ZH / JA';
+  return pack === 'korean' ? 'Auto · Korean' : 'Auto · EN / ZH / JA';
+}
+
+function setError(message: string | null): void {
+  const errorBoxEl = document.getElementById('error-box');
+  const errorEl = document.getElementById('error-message');
+  if (!errorEl) return;
+
+  if (message) {
+    errorEl.textContent = message;
+    if (errorBoxEl) {
+      errorBoxEl.hidden = false;
+    } else {
+      errorEl.hidden = false;
+    }
+  } else {
+    errorEl.textContent = '';
+    if (errorBoxEl) {
+      errorBoxEl.hidden = true;
+    } else {
+      errorEl.hidden = true;
+    }
+  }
 }
 
 export function renderEngineStatus(status: EngineStatus): void {
@@ -48,41 +81,30 @@ export function renderEngineStatus(status: EngineStatus): void {
   }
 
   const badgeEl = document.getElementById('status-badge');
+  const engineEl = document.getElementById('engine-value');
   const modelEl = document.getElementById('model-value');
-  const errorEl = document.getElementById('error-message');
 
   const label = formatModelStatus(status.modelStatus);
 
   if (badgeEl) {
-    badgeEl.textContent = label;
+    const labelEl = badgeEl.querySelector('.status-label');
+    if (labelEl) {
+      labelEl.textContent = label;
+    } else {
+      badgeEl.textContent = label;
+    }
     badgeEl.dataset.status = status.modelStatus;
+  }
+
+  if (engineEl) {
+    engineEl.textContent = formatBackend(status.backend);
   }
 
   if (modelEl) {
     modelEl.textContent = formatRecognitionMode(koreanPackInstalled, status);
   }
 
-  if (errorEl) {
-    if (status.errorMessage) {
-      errorEl.textContent = status.errorMessage;
-      errorEl.hidden = false;
-    } else {
-      errorEl.textContent = '';
-      errorEl.hidden = true;
-    }
-  }
-}
-
-function setError(message: string | null): void {
-  const errorEl = document.getElementById('error-message');
-  if (!errorEl) return;
-  if (message) {
-    errorEl.textContent = message;
-    errorEl.hidden = false;
-  } else {
-    errorEl.textContent = '';
-    errorEl.hidden = true;
-  }
+  setError(status.errorMessage);
 }
 
 function renderPackUi(installed: boolean, sizeBytes: number, busy = false): void {
@@ -97,7 +119,7 @@ function renderPackUi(installed: boolean, sizeBytes: number, busy = false): void
   const removeBtn = document.getElementById('remove-korean-btn') as HTMLButtonElement | null;
 
   if (metaEl) {
-    metaEl.textContent = installed ? 'Auto-detect' : 'Default only';
+    metaEl.textContent = installed ? '4 scripts · Auto' : '3 scripts offline';
   }
   if (modelEl) {
     modelEl.textContent = formatRecognitionMode(installed, lastEngineStatus);
@@ -106,9 +128,13 @@ function renderPackUi(installed: boolean, sizeBytes: number, busy = false): void
   if (installRowEl) installRowEl.hidden = installed || busy;
   if (installedBlockEl) installedBlockEl.hidden = !installed;
 
-  if (sizeEl && installed) {
-    const mb = (sizeBytes / (1024 * 1024)).toFixed(1);
-    sizeEl.textContent = `Korean installed (${mb} MB)`;
+  if (sizeEl) {
+    if (installed) {
+      const mb = sizeBytes > 0 ? `${(sizeBytes / (1024 * 1024)).toFixed(1)} MB` : '13.4 MB';
+      sizeEl.textContent = `${mb} · Installed`;
+    } else {
+      sizeEl.textContent = '13.4 MB · Auto-detected';
+    }
   }
 
   if (installBtn) {
