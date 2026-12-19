@@ -39,8 +39,25 @@ export const OVERLAY_STYLES = `
   cursor: text !important;
 }
 
+#${OVERLAY_ROOT_ID}[data-lenstext-mode="roi"]::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1.5px solid rgba(248, 250, 252, 0.95) !important;
+  outline: 1px solid rgba(37, 99, 235, 0.85) !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
 #${OVERLAY_ROOT_ID}[data-lenstext-capture-hidden="true"],
-#${OVERLAY_ROOT_ID}[data-lenstext-capture-hidden="true"] * {
+#${OVERLAY_ROOT_ID}[data-lenstext-capture-hidden="true"] *,
+#${OVERLAY_ROOT_ID}[data-lenstext-capture-hidden="true"]::after {
   visibility: hidden !important;
   pointer-events: none !important;
 }

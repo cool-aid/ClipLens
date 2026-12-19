@@ -262,6 +262,7 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
 
     const root = document.getElementById(OVERLAY_ROOT_ID)!;
     expect(root.parentElement).toBe(fsHost);
+    expect(root.getAttribute('data-lenstext-mode')).toBe('roi');
     expect(root.style.left).toBe('50px');
     expect(root.style.top).toBe('60px');
     expect(root.style.width).toBe('200px');
@@ -393,6 +394,30 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
     expect(OVERLAY_STYLES).not.toContain('inset: auto !important');
     expect(OVERLAY_STYLES).toContain('right: auto !important');
     expect(OVERLAY_STYLES).toContain('bottom: auto !important');
+  });
+
+  it('marks element vs roi mode on the overlay root and styles persistent ROI selection box frame', () => {
+    const img = document.createElement('img');
+    Object.defineProperty(img, 'naturalWidth', { value: 300, configurable: true });
+    Object.defineProperty(img, 'naturalHeight', { value: 200, configurable: true });
+    mockElementRect(img, { left: 0, top: 0, width: 300, height: 200 });
+    document.body.appendChild(img);
+
+    controller.startLoading(img, 11);
+    expect(document.getElementById(OVERLAY_ROOT_ID)?.getAttribute('data-lenstext-mode')).toBe(
+      'element',
+    );
+
+    controller.startLoadingRoi({ x: 30, y: 40, width: 220, height: 110 }, 12);
+    const roiRoot = document.getElementById(OVERLAY_ROOT_ID)!;
+    expect(roiRoot.getAttribute('data-lenstext-mode')).toBe('roi');
+
+    controller.renderResult(12, makeOcrResult(['Persistent ROI'], 220, 110));
+    expect(roiRoot.getAttribute('data-lenstext-mode')).toBe('roi');
+    expect(roiRoot.getAttribute('data-lenstext-state')).toBe('ready');
+
+    expect(OVERLAY_STYLES).toContain(`#${OVERLAY_ROOT_ID}[data-lenstext-mode="roi"]::after`);
+    expect(OVERLAY_STYLES).toContain('pointer-events: none !important;');
   });
 });
 

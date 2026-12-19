@@ -598,6 +598,9 @@ export class OverlayController {
     root.id = OVERLAY_ROOT_ID;
     root.setAttribute('data-lenstext-state', 'loading');
     root.setAttribute('data-lenstext-request-id', String(requestId));
+    if (this.sessionMode) {
+      root.setAttribute('data-lenstext-mode', this.sessionMode);
+    }
 
     const linesLayer = document.createElement('div');
     linesLayer.className = 'lenstext-lines-layer';
