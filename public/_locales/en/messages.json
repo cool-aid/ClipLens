@@ -76,7 +76,7 @@
     "description": "Pill showing the bundled pack is active."
   },
   "packKoreanName": {
-    "message": "Korean (Hangul)",
+    "message": "Korean",
     "description": "Name of the optional Korean OCR pack."
   },
   "packKoreanSizeAuto": {

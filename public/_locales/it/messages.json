@@ -18,7 +18,7 @@
   "packBundledName": { "message": "Inglese, cinese e giapponese" },
   "packBundledSub": { "message": "Incluso" },
   "packActive": { "message": "Attivo" },
-  "packKoreanName": { "message": "Coreano (hangul)" },
+  "packKoreanName": { "message": "Coreano" },
   "packKoreanSizeAuto": {
     "message": "$SIZE$ · Rilevamento automatico",
     "placeholders": { "size": { "content": "$1", "example": "13.4 MB" } }
