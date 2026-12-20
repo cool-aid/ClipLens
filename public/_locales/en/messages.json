@@ -1,0 +1,310 @@
+{
+  "extDescription": {
+    "message": "On-demand Live Text overlay for webpage images, paused videos, and screen regions using fully on-device WebGPU/WASM OCR.",
+    "description": "Extension description shown in the Chrome Web Store and chrome://extensions (max 132 characters)."
+  },
+  "commandCaptureRegion": {
+    "message": "Capture a screen region with LensText",
+    "description": "Description of the keyboard command on chrome://extensions/shortcuts."
+  },
+  "contextMenuSelectText": {
+    "message": "Select Text with LensText",
+    "description": "Right-click context menu item shown on images and videos."
+  },
+  "popupSubtitle": {
+    "message": "On-device OCR",
+    "description": "Subtitle under the LensText name in the popup header."
+  },
+  "statusIdle": {
+    "message": "Idle",
+    "description": "Engine status pill: not loaded yet."
+  },
+  "statusLoading": {
+    "message": "Loading",
+    "description": "Engine status pill: models loading."
+  },
+  "statusReady": {
+    "message": "Ready",
+    "description": "Engine status pill: engine ready."
+  },
+  "statusError": {
+    "message": "Error",
+    "description": "Engine status pill: engine failed."
+  },
+  "telemetryAriaLabel": {
+    "message": "Engine status",
+    "description": "Accessible label for the engine telemetry strip."
+  },
+  "telemetryEngine": {
+    "message": "Engine",
+    "description": "Telemetry label for the inference backend."
+  },
+  "telemetryRecognition": {
+    "message": "Recognition",
+    "description": "Telemetry label for the recognition language mode."
+  },
+  "backendStandby": {
+    "message": "Standby",
+    "description": "Shown instead of WebGPU/WASM before the engine has started."
+  },
+  "captureRegion": {
+    "message": "Capture Region",
+    "description": "Primary popup button that starts screen-region capture."
+  },
+  "packsHeading": {
+    "message": "Language packs",
+    "description": "Popup section heading."
+  },
+  "packsMetaOffline": {
+    "message": "3 scripts offline",
+    "description": "Section meta when only the bundled pack is installed."
+  },
+  "packsMetaInstalled": {
+    "message": "4 scripts · Auto",
+    "description": "Section meta when the Korean pack is installed."
+  },
+  "packBundledName": {
+    "message": "English, Chinese & Japanese",
+    "description": "Name of the bundled OCR pack."
+  },
+  "packBundledSub": {
+    "message": "Bundled",
+    "description": "Subtitle of the bundled OCR pack."
+  },
+  "packActive": {
+    "message": "Active",
+    "description": "Pill showing the bundled pack is active."
+  },
+  "packKoreanName": {
+    "message": "Korean (Hangul)",
+    "description": "Name of the optional Korean OCR pack."
+  },
+  "packKoreanSizeAuto": {
+    "message": "$SIZE$ · Auto-detected",
+    "description": "Subtitle of the not-yet-installed Korean pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "13.4 MB"
+      }
+    }
+  },
+  "packKoreanSizeInstalled": {
+    "message": "$SIZE$ · Installed",
+    "description": "Subtitle of the installed Korean pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "13.4 MB"
+      }
+    }
+  },
+  "sizeMegabytes": {
+    "message": "$VALUE$ MB",
+    "description": "File size in megabytes.",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "13.4"
+      }
+    }
+  },
+  "packInstall": {
+    "message": "Install",
+    "description": "Button that downloads the Korean pack."
+  },
+  "packRemove": {
+    "message": "Remove",
+    "description": "Button that deletes the Korean pack."
+  },
+  "downloadingKorean": {
+    "message": "Downloading Korean OCR…",
+    "description": "Progress text while the Korean model downloads."
+  },
+  "downloadingKoreanProgress": {
+    "message": "Downloading Korean OCR… $PERCENT$% ($SIZE$)",
+    "description": "Progress text with percentage and downloaded size.",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "45"
+      },
+      "size": {
+        "content": "$2",
+        "example": "6.1 MB"
+      }
+    }
+  },
+  "downloadingKoreanSized": {
+    "message": "Downloading Korean OCR… ($SIZE$)",
+    "description": "Progress text with downloaded size only (total unknown).",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "6.1 MB"
+      }
+    }
+  },
+  "downloadingKoreanDict": {
+    "message": "Downloading Korean dictionary…",
+    "description": "Progress text while the dictionary downloads."
+  },
+  "savingModelOffline": {
+    "message": "Saving model offline…",
+    "description": "Progress text while the model is stored locally."
+  },
+  "recognitionDefault": {
+    "message": "EN · ZH · JA",
+    "description": "Recognition languages when only the bundled pack is installed (English, Chinese, Japanese)."
+  },
+  "recognitionAutoFourScripts": {
+    "message": "Auto (4 scripts)",
+    "description": "Recognition mode when the Korean pack is installed."
+  },
+  "recognitionAutoKorean": {
+    "message": "Auto · Korean",
+    "description": "Recognition mode after the last scan used Korean."
+  },
+  "recognitionAutoDefault": {
+    "message": "Auto · EN / ZH / JA",
+    "description": "Recognition mode after the last scan used the bundled pack."
+  },
+  "popupTip": {
+    "message": "Right-click any image or video, or use $CAPTURE$ ($WIN$ / $MAC$).",
+    "description": "Footer tip. $CAPTURE$ is the bold button name, $WIN$/$MAC$ are keyboard shortcuts.",
+    "placeholders": {
+      "capture": {
+        "content": "$1",
+        "example": "Capture Region"
+      },
+      "win": {
+        "content": "$2",
+        "example": "Ctrl+Shift+S"
+      },
+      "mac": {
+        "content": "$3",
+        "example": "Cmd+Shift+S"
+      }
+    }
+  },
+  "uiLanguageLabel": {
+    "message": "Language",
+    "description": "Accessible label and tooltip of the popup language picker."
+  },
+  "uiLanguageAuto": {
+    "message": "Auto (Browser)",
+    "description": "Language picker option that follows the browser language."
+  },
+  "errPopupDownloadDeclined": {
+    "message": "Download permission for HuggingFace was declined.",
+    "description": "Shown when the user declines the optional host permission."
+  },
+  "errPopupInstallFailed": {
+    "message": "Failed to install Korean OCR model",
+    "description": "Fallback error when installing the Korean pack fails."
+  },
+  "errPopupRemoveFailed": {
+    "message": "Failed to remove Korean OCR model",
+    "description": "Fallback error when removing the Korean pack fails."
+  },
+  "errPopupBackgroundUnreachable": {
+    "message": "Unable to reach background worker",
+    "description": "Shown when the popup cannot talk to the service worker."
+  },
+  "overlayAnalyzingImage": {
+    "message": "Analyzing image…",
+    "description": "Overlay loading status for an image."
+  },
+  "overlayAnalyzingVideo": {
+    "message": "Analyzing video frame…",
+    "description": "Overlay loading status for a paused video frame."
+  },
+  "overlayAnalyzingRegion": {
+    "message": "Analyzing region…",
+    "description": "Overlay loading status for a captured screen region."
+  },
+  "overlaySelectAll": {
+    "message": "Select All",
+    "description": "Visible label of the overlay Select All button."
+  },
+  "overlaySelectAllAria": {
+    "message": "Select all",
+    "description": "Accessible name of the overlay Select All button."
+  },
+  "overlaySelectAllTitle": {
+    "message": "Select all text",
+    "description": "Tooltip of the overlay Select All button."
+  },
+  "overlayCloseAria": {
+    "message": "Close LensText overlay",
+    "description": "Accessible name of the overlay close button."
+  },
+  "overlayCloseTitle": {
+    "message": "Close (Esc)",
+    "description": "Tooltip of the overlay close button."
+  },
+  "overlayNoText": {
+    "message": "No text detected",
+    "description": "Overlay notice when OCR found no text."
+  },
+  "marqueeHint": {
+    "message": "Drag to select a region · Esc to cancel",
+    "description": "Hint pill shown over the region-capture scrim."
+  },
+  "errVideoNotReady": {
+    "message": "Video frame is not ready yet",
+    "description": "Overlay error notice."
+  },
+  "errImageNotLoaded": {
+    "message": "Image is not loaded yet",
+    "description": "Overlay error notice."
+  },
+  "errDrmProtected": {
+    "message": "DRM-protected video frames cannot be scanned",
+    "description": "Overlay error notice."
+  },
+  "errVideoOutsideViewport": {
+    "message": "Video is outside the visible viewport",
+    "description": "Overlay info notice."
+  },
+  "errImageOutsideViewport": {
+    "message": "Image is outside the visible viewport",
+    "description": "Overlay info notice."
+  },
+  "errSendImageFailed": {
+    "message": "Failed to send image for OCR",
+    "description": "Fallback overlay error notice."
+  },
+  "errRequestCaptureFailed": {
+    "message": "Failed to request visible tab capture",
+    "description": "Fallback overlay error notice."
+  },
+  "errCaptureFailed": {
+    "message": "Failed to capture visible tab",
+    "description": "Fallback overlay error notice."
+  },
+  "errOcrFailed": {
+    "message": "OCR analysis failed",
+    "description": "Fallback overlay error notice."
+  },
+  "errOcrNoResult": {
+    "message": "OCR engine returned no result",
+    "description": "Fallback error when the offscreen engine returns nothing."
+  },
+  "errOcrRunFailed": {
+    "message": "Failed to run on-device OCR",
+    "description": "Fallback error when OCR throws without a message."
+  },
+  "errMissingTabContext": {
+    "message": "Missing tab context for capture",
+    "description": "Error when a capture request has no tab."
+  },
+  "errStatusQueryFailed": {
+    "message": "Unable to query OCR status",
+    "description": "Fallback popup error when engine status cannot be read."
+  },
+  "errPackSyncFailed": {
+    "message": "Failed to sync OCR language packs",
+    "description": "Fallback error when reloading language packs fails."
+  }
+}

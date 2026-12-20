@@ -1,0 +1,92 @@
+{
+  "extDescription": { "message": "Camada de texto sob demanda para imagens da web, vídeos pausados e áreas da tela, com OCR WebGPU/WASM totalmente no seu dispositivo." },
+  "commandCaptureRegion": { "message": "Capturar uma área da tela com o LensText" },
+  "contextMenuSelectText": { "message": "Selecionar texto com o LensText" },
+  "popupSubtitle": { "message": "OCR no dispositivo" },
+  "statusIdle": { "message": "Inativo" },
+  "statusLoading": { "message": "Carregando" },
+  "statusReady": { "message": "Pronto" },
+  "statusError": { "message": "Erro" },
+  "telemetryAriaLabel": { "message": "Status do mecanismo" },
+  "telemetryEngine": { "message": "Mecanismo" },
+  "telemetryRecognition": { "message": "Reconhecimento" },
+  "backendStandby": { "message": "Em espera" },
+  "captureRegion": { "message": "Capturar área" },
+  "packsHeading": { "message": "Pacotes de idioma" },
+  "packsMetaOffline": { "message": "3 escritas off-line" },
+  "packsMetaInstalled": { "message": "4 escritas · Auto" },
+  "packBundledName": { "message": "Inglês, chinês e japonês" },
+  "packBundledSub": { "message": "Incluso" },
+  "packActive": { "message": "Ativo" },
+  "packKoreanName": { "message": "Coreano (hangul)" },
+  "packKoreanSizeAuto": {
+    "message": "$SIZE$ · Detecção automática",
+    "placeholders": { "size": { "content": "$1", "example": "13.4 MB" } }
+  },
+  "packKoreanSizeInstalled": {
+    "message": "$SIZE$ · Instalado",
+    "placeholders": { "size": { "content": "$1", "example": "13.4 MB" } }
+  },
+  "sizeMegabytes": {
+    "message": "$VALUE$ MB",
+    "placeholders": { "value": { "content": "$1", "example": "13.4" } }
+  },
+  "packInstall": { "message": "Instalar" },
+  "packRemove": { "message": "Remover" },
+  "downloadingKorean": { "message": "Baixando OCR de coreano…" },
+  "downloadingKoreanProgress": {
+    "message": "Baixando OCR de coreano… $PERCENT$% ($SIZE$)",
+    "placeholders": {
+      "percent": { "content": "$1", "example": "45" },
+      "size": { "content": "$2", "example": "6.1 MB" }
+    }
+  },
+  "downloadingKoreanSized": {
+    "message": "Baixando OCR de coreano… ($SIZE$)",
+    "placeholders": { "size": { "content": "$1", "example": "6.1 MB" } }
+  },
+  "downloadingKoreanDict": { "message": "Baixando dicionário de coreano…" },
+  "savingModelOffline": { "message": "Salvando modelo para uso off-line…" },
+  "recognitionDefault": { "message": "EN · ZH · JA" },
+  "recognitionAutoFourScripts": { "message": "Auto (4 escritas)" },
+  "recognitionAutoKorean": { "message": "Auto · Coreano" },
+  "recognitionAutoDefault": { "message": "Auto · EN / ZH / JA" },
+  "popupTip": {
+    "message": "Clique com o botão direito em qualquer imagem ou vídeo, ou use $CAPTURE$ ($WIN$ / $MAC$).",
+    "placeholders": {
+      "capture": { "content": "$1", "example": "Capturar área" },
+      "win": { "content": "$2", "example": "Ctrl+Shift+S" },
+      "mac": { "content": "$3", "example": "Cmd+Shift+S" }
+    }
+  },
+  "uiLanguageLabel": { "message": "Idioma" },
+  "uiLanguageAuto": { "message": "Automático (navegador)" },
+  "errPopupDownloadDeclined": { "message": "A permissão de download do HuggingFace foi negada." },
+  "errPopupInstallFailed": { "message": "Falha ao instalar o modelo de OCR de coreano" },
+  "errPopupRemoveFailed": { "message": "Falha ao remover o modelo de OCR de coreano" },
+  "errPopupBackgroundUnreachable": { "message": "Não foi possível acessar o serviço em segundo plano" },
+  "overlayAnalyzingImage": { "message": "Analisando imagem…" },
+  "overlayAnalyzingVideo": { "message": "Analisando quadro do vídeo…" },
+  "overlayAnalyzingRegion": { "message": "Analisando área…" },
+  "overlaySelectAll": { "message": "Selecionar tudo" },
+  "overlaySelectAllAria": { "message": "Selecionar tudo" },
+  "overlaySelectAllTitle": { "message": "Selecionar todo o texto" },
+  "overlayCloseAria": { "message": "Fechar sobreposição do LensText" },
+  "overlayCloseTitle": { "message": "Fechar (Esc)" },
+  "overlayNoText": { "message": "Nenhum texto detectado" },
+  "marqueeHint": { "message": "Arraste para selecionar uma área · Esc para cancelar" },
+  "errVideoNotReady": { "message": "O quadro do vídeo ainda não está pronto" },
+  "errImageNotLoaded": { "message": "A imagem ainda não foi carregada" },
+  "errDrmProtected": { "message": "Quadros de vídeo protegidos por DRM não podem ser analisados" },
+  "errVideoOutsideViewport": { "message": "O vídeo está fora da área visível" },
+  "errImageOutsideViewport": { "message": "A imagem está fora da área visível" },
+  "errSendImageFailed": { "message": "Falha ao enviar a imagem para o OCR" },
+  "errRequestCaptureFailed": { "message": "Falha ao solicitar a captura da guia visível" },
+  "errCaptureFailed": { "message": "Falha ao capturar a guia visível" },
+  "errOcrFailed": { "message": "Falha na análise de OCR" },
+  "errOcrNoResult": { "message": "O mecanismo de OCR não retornou nenhum resultado" },
+  "errOcrRunFailed": { "message": "Falha ao executar o OCR no dispositivo" },
+  "errMissingTabContext": { "message": "Contexto da guia ausente para a captura" },
+  "errStatusQueryFailed": { "message": "Não foi possível consultar o status do OCR" },
+  "errPackSyncFailed": { "message": "Falha ao sincronizar os pacotes de idioma do OCR" }
+}

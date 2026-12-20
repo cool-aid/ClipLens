@@ -4,16 +4,16 @@ export default defineConfig({
   manifest: {
     name: 'LensText',
     version: '0.1.0',
-    description:
-      'On-demand Live Text overlay for webpage images, paused videos, and screen regions using fully on-device WebGPU/WASM OCR.',
-    permissions: ['activeTab', 'contextMenus', 'offscreen', 'scripting'],
+    default_locale: 'en',
+    description: '__MSG_extDescription__',
+    permissions: ['activeTab', 'contextMenus', 'offscreen', 'scripting', 'storage'],
     commands: {
       'capture-region': {
         suggested_key: {
           default: 'Ctrl+Shift+S',
           mac: 'Command+Shift+S',
         },
-        description: 'Capture a screen region with LensText',
+        description: '__MSG_commandCaptureRegion__',
       },
     },
     optional_host_permissions: [
