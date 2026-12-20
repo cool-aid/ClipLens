@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Rect } from '../types';
 import {
   ensureOverlayStyles,
@@ -52,6 +53,7 @@ function computeRect(start: Point, end: Point): Rect {
 export class MarqueeController {
   private rootEl: HTMLDivElement | null = null;
   private boxEl: HTMLDivElement | null = null;
+  private hintEl: HTMLDivElement | null = null;
   private dragStart: Point | null = null;
   private callbacks: MarqueeCallbacks | null = null;
   private pendingRafId: number | null = null;
@@ -184,7 +186,7 @@ export class MarqueeController {
 
     const hint = document.createElement('div');
     hint.className = 'lenstext-marquee-hint';
-    hint.textContent = 'Drag to select a region · Esc to cancel';
+    hint.textContent = t('marqueeHint');
 
     root.appendChild(box);
     root.appendChild(hint);
@@ -199,11 +201,19 @@ export class MarqueeController {
 
     this.rootEl = root;
     this.boxEl = box;
+    this.hintEl = hint;
     this.callbacks = callbacks;
     try {
       window.focus();
     } catch {
       // Ignore focus errors in restricted frames.
+    }
+  }
+
+  /** Updates the marquee hint label after a live UI language change. */
+  refreshTranslations(): void {
+    if (this.hintEl) {
+      this.hintEl.textContent = t('marqueeHint');
     }
   }
 
@@ -250,5 +260,6 @@ export class MarqueeController {
       this.rootEl = null;
     }
     this.boxEl = null;
+    this.hintEl = null;
   }
 }

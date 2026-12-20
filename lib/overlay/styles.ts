@@ -328,7 +328,10 @@ export const OVERLAY_STYLES = `
   font-size: 13px !important;
   font-weight: 500 !important;
   line-height: 1.3 !important;
+  max-width: calc(100vw - 32px) !important;
   white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28) !important;
   pointer-events: none !important;
   user-select: none !important;

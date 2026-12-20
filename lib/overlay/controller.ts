@@ -4,6 +4,7 @@ import {
   computeRoiBoxMetrics,
   mapNaturalLineToViewport,
 } from '../geometry';
+import { type MessageKey, t } from '../i18n';
 import type {
   ImageBoxMetrics,
   MediaTargetElement,
@@ -80,7 +81,10 @@ export class OverlayController {
   private rootEl: HTMLDivElement | null = null;
   private linesLayerEl: HTMLDivElement | null = null;
   private selectAllBtn: HTMLButtonElement | null = null;
+  private closeBtn: HTMLButtonElement | null = null;
   private statusEl: HTMLDivElement | null = null;
+  private statusLabelEl: HTMLSpanElement | null = null;
+  private statusMessageKey: MessageKey | null = null;
   private lineEntries: Array<{ line: OcrLine; span: HTMLSpanElement }> = [];
 
   private resizeObserver: ResizeObserver | null = null;
@@ -302,12 +306,10 @@ export class OverlayController {
     this.activeRequestId = requestId;
 
     const isVideo = target instanceof HTMLVideoElement;
-    if (
-      !this.mountOverlayRoot(
-        requestId,
-        isVideo ? 'Analyzing video frame…' : 'Analyzing image…',
-      )
-    ) {
+    const statusKey: MessageKey = isVideo
+      ? 'overlayAnalyzingVideo'
+      : 'overlayAnalyzingImage';
+    if (!this.mountOverlayRoot(requestId, statusKey)) {
       this.dismiss();
       return;
     }
@@ -331,7 +333,7 @@ export class OverlayController {
     this.roiRect = { ...rect };
     this.activeRequestId = requestId;
 
-    if (!this.mountOverlayRoot(requestId, 'Analyzing region…')) {
+    if (!this.mountOverlayRoot(requestId, 'overlayAnalyzingRegion')) {
       this.dismiss();
       return;
     }
@@ -370,7 +372,7 @@ export class OverlayController {
       if (this.selectAllBtn) {
         this.selectAllBtn.hidden = true;
       }
-      this.setStatus('No text detected', 'info');
+      this.setStatus(t('overlayNoText'), 'info', 'overlayNoText');
       this.scheduleAutoDismiss();
       this.syncGeometry();
       return;
@@ -404,6 +406,27 @@ export class OverlayController {
     message: string,
     variant: 'info' | 'error' = 'info',
   ): void {
+    this.showNoticeInternal(requestId, message, variant, null);
+  }
+
+  /**
+   * Shows a localized status/error notice that updates live if the UI language
+   * changes while the notice is visible.
+   */
+  showNoticeKey(
+    requestId: number,
+    key: MessageKey,
+    variant: 'info' | 'error' = 'info',
+  ): void {
+    this.showNoticeInternal(requestId, t(key), variant, key);
+  }
+
+  private showNoticeInternal(
+    requestId: number,
+    message: string,
+    variant: 'info' | 'error',
+    key: MessageKey | null,
+  ): void {
     if (requestId !== this.activeRequestId || !this.rootEl) {
       return;
     }
@@ -416,8 +439,27 @@ export class OverlayController {
       'data-lenstext-state',
       variant === 'error' ? 'error' : 'empty',
     );
-    this.setStatus(message, variant);
+    this.setStatus(message, variant, key);
     this.scheduleAutoDismiss();
+  }
+
+  /**
+   * Updates overlay chrome and active localized status text after a live UI
+   * language change.
+   */
+  refreshTranslations(): void {
+    if (this.selectAllBtn) {
+      this.selectAllBtn.setAttribute('aria-label', t('overlaySelectAllAria'));
+      this.selectAllBtn.title = t('overlaySelectAllTitle');
+      this.selectAllBtn.textContent = t('overlaySelectAll');
+    }
+    if (this.closeBtn) {
+      this.closeBtn.setAttribute('aria-label', t('overlayCloseAria'));
+      this.closeBtn.title = t('overlayCloseTitle');
+    }
+    if (this.statusLabelEl && this.statusMessageKey) {
+      this.statusLabelEl.textContent = t(this.statusMessageKey);
+    }
   }
 
   /**
@@ -469,7 +511,10 @@ export class OverlayController {
 
     this.linesLayerEl = null;
     this.selectAllBtn = null;
+    this.closeBtn = null;
     this.statusEl = null;
+    this.statusLabelEl = null;
+    this.statusMessageKey = null;
     this.lineEntries = [];
     this.targetEl = null;
     this.roiRect = null;
@@ -586,7 +631,7 @@ export class OverlayController {
     }
   }
 
-  private mountOverlayRoot(requestId: number, loadingMessage: string): boolean {
+  private mountOverlayRoot(requestId: number, statusKey: MessageKey): boolean {
     const mountTarget = resolveOverlayMountHost();
     if (!mountTarget) {
       return false;
@@ -611,9 +656,9 @@ export class OverlayController {
     const selectAllBtn = document.createElement('button');
     selectAllBtn.type = 'button';
     selectAllBtn.className = 'lenstext-select-all';
-    selectAllBtn.setAttribute('aria-label', 'Select all');
-    selectAllBtn.title = 'Select all text';
-    selectAllBtn.textContent = 'Select All';
+    selectAllBtn.setAttribute('aria-label', t('overlaySelectAllAria'));
+    selectAllBtn.title = t('overlaySelectAllTitle');
+    selectAllBtn.textContent = t('overlaySelectAll');
     selectAllBtn.hidden = true;
     selectAllBtn.addEventListener('mousedown', (event) => {
       event.preventDefault();
@@ -629,8 +674,8 @@ export class OverlayController {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'lenstext-close';
-    closeBtn.setAttribute('aria-label', 'Close LensText overlay');
-    closeBtn.title = 'Close (Esc)';
+    closeBtn.setAttribute('aria-label', t('overlayCloseAria'));
+    closeBtn.title = t('overlayCloseTitle');
     closeBtn.textContent = '×';
     closeBtn.addEventListener('mousedown', (event) => {
       event.preventDefault();
@@ -656,7 +701,8 @@ export class OverlayController {
     this.rootEl = root;
     this.linesLayerEl = linesLayer;
     this.selectAllBtn = selectAllBtn;
-    this.setStatus(loadingMessage, 'loading');
+    this.closeBtn = closeBtn;
+    this.setStatus(t(statusKey), 'loading', statusKey);
     focusWindowSafely();
     return true;
   }
@@ -730,6 +776,7 @@ export class OverlayController {
   private setStatus(
     message: string,
     variant: 'loading' | 'info' | 'error',
+    key: MessageKey | null = null,
   ): void {
     if (!this.rootEl) {
       return;
@@ -757,6 +804,8 @@ export class OverlayController {
     const label = document.createElement('span');
     label.textContent = message;
     this.statusEl.appendChild(label);
+    this.statusLabelEl = label;
+    this.statusMessageKey = key;
   }
 
   private clearStatus(): void {
@@ -764,6 +813,8 @@ export class OverlayController {
       this.statusEl.remove();
       this.statusEl = null;
     }
+    this.statusLabelEl = null;
+    this.statusMessageKey = null;
   }
 
   private scheduleAutoDismiss(): void {

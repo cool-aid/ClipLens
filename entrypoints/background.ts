@@ -1,4 +1,5 @@
 import { defineBackground } from 'wxt/utils/define-background';
+import { initUiLanguage, t } from '../lib/i18n';
 import {
   CAPTURE_REGION_COMMAND,
   CONTEXT_MENU_ID,
@@ -26,7 +27,7 @@ export default defineBackground(() => {
       chrome.contextMenus.create(
         {
           id: CONTEXT_MENU_ID,
-          title: 'Select Text with LensText',
+          title: t('contextMenuSelectText'),
           contexts: ['image', 'video'],
         },
         () => {
@@ -35,6 +36,22 @@ export default defineBackground(() => {
       );
     });
   }
+
+  function updateContextMenuTitle(): void {
+    chrome.contextMenus.update(
+      CONTEXT_MENU_ID,
+      { title: t('contextMenuSelectText') },
+      () => {
+        if (chrome.runtime.lastError) {
+          registerContextMenu();
+        }
+      },
+    );
+  }
+
+  const uiLanguageReady = initUiLanguage(() => {
+    updateContextMenuTitle();
+  });
 
   async function hasOffscreenDocument(): Promise<boolean> {
     if (typeof chrome.runtime.getContexts !== 'function') {
@@ -114,7 +131,7 @@ export default defineBackground(() => {
           type: 'LENSTEXT_ANALYSIS_RESULT',
           requestId: offscreenMessage.requestId,
           ok: false,
-          error: response?.error || 'OCR engine returned no result',
+          error: response?.error || t('errOcrNoResult'),
         });
       }
     } catch (err) {
@@ -123,7 +140,7 @@ export default defineBackground(() => {
         requestId: offscreenMessage.requestId,
         ok: false,
         error:
-          err instanceof Error ? err.message : 'Failed to run on-device OCR',
+          err instanceof Error ? err.message : t('errOcrRunFailed'),
       });
     }
   }
@@ -143,7 +160,7 @@ export default defineBackground(() => {
       sendResponse({ ok: true });
     } catch (err) {
       const errorMessage =
-        err instanceof Error ? err.message : 'Failed to capture visible tab';
+        err instanceof Error ? err.message : t('errCaptureFailed');
       sendResponse({ ok: false, error: errorMessage });
       await sendResultToTab(tabId, frameId, {
         type: 'LENSTEXT_ANALYSIS_RESULT',
@@ -291,17 +308,21 @@ export default defineBackground(() => {
         backend: null,
         modelStatus: 'error',
         errorMessage:
-          err instanceof Error ? err.message : 'Unable to query OCR status',
+          err instanceof Error ? err.message : t('errStatusQueryFailed'),
       };
     }
   }
 
   chrome.runtime.onInstalled.addListener(() => {
-    registerContextMenu();
+    void uiLanguageReady.then(() => {
+      registerContextMenu();
+    });
   });
 
   chrome.runtime.onStartup.addListener(() => {
-    registerContextMenu();
+    void uiLanguageReady.then(() => {
+      registerContextMenu();
+    });
   });
 
   chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -378,7 +399,7 @@ export default defineBackground(() => {
         const tabId = sender.tab?.id;
         const windowId = sender.tab?.windowId;
         if (tabId === undefined || windowId === undefined) {
-          sendResponse({ ok: false, error: 'Missing tab context for capture' });
+          sendResponse({ ok: false, error: t('errMissingTabContext') });
           return false;
         }
         void handleTabCapture(
@@ -425,7 +446,7 @@ export default defineBackground(() => {
               backend: null,
               modelStatus: 'error',
               errorMessage:
-                err instanceof Error ? err.message : 'Failed to sync OCR language packs',
+                err instanceof Error ? err.message : t('errPackSyncFailed'),
             } satisfies EngineStatus);
           }
         })();

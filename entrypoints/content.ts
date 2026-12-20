@@ -4,6 +4,7 @@ import {
   computeRoiViewportCropMapping,
   computeViewportCropMapping,
 } from '../lib/geometry';
+import { initUiLanguage } from '../lib/i18n';
 import { OverlayController } from '../lib/overlay/controller';
 import { MarqueeController } from '../lib/overlay/marquee';
 import type { LensTextMessage } from '../lib/protocol';
@@ -103,6 +104,10 @@ export default defineContentScript({
     win.__lenstextContentInitialized = true;
     const overlay = new OverlayController();
     const marquee = new MarqueeController();
+    void initUiLanguage(() => {
+      overlay.refreshTranslations();
+      marquee.refreshTranslations();
+    });
     let lastContextMediaRef: WeakRef<MediaTargetElement> | null = null;
     let activeRequestId: number | null = null;
 
@@ -187,33 +192,27 @@ export default defineContentScript({
             activeRequestId === requestId &&
             overlay.getActiveRequestId() === requestId
           ) {
-            overlay.showNotice(
-              requestId,
-              err instanceof Error ? err.message : 'Failed to send image for OCR',
-              'error',
-            );
+            if (err instanceof Error && err.message) {
+              overlay.showNotice(requestId, err.message, 'error');
+            } else {
+              overlay.showNoticeKey(requestId, 'errSendImageFailed', 'error');
+            }
           }
         }
         return;
       }
 
       if (direct.reason === 'not-loaded') {
-        overlay.showNotice(
+        overlay.showNoticeKey(
           requestId,
-          target instanceof HTMLVideoElement
-            ? 'Video frame is not ready yet'
-            : 'Image is not loaded yet',
+          target instanceof HTMLVideoElement ? 'errVideoNotReady' : 'errImageNotLoaded',
           'error',
         );
         return;
       }
 
       if (direct.reason === 'drm-protected') {
-        overlay.showNotice(
-          requestId,
-          'DRM-protected video frames cannot be scanned',
-          'error',
-        );
+        overlay.showNoticeKey(requestId, 'errDrmProtected', 'error');
         return;
       }
 
@@ -222,11 +221,11 @@ export default defineContentScript({
       const cropMapping = computeViewportCropMapping(metrics);
 
       if (!cropMapping) {
-        overlay.showNotice(
+        overlay.showNoticeKey(
           requestId,
           target instanceof HTMLVideoElement
-            ? 'Video is outside the visible viewport'
-            : 'Image is outside the visible viewport',
+            ? 'errVideoOutsideViewport'
+            : 'errImageOutsideViewport',
           'info',
         );
         return;
@@ -255,13 +254,11 @@ export default defineContentScript({
           activeRequestId === requestId &&
           overlay.getActiveRequestId() === requestId
         ) {
-          overlay.showNotice(
-            requestId,
-            err instanceof Error
-              ? err.message
-              : 'Failed to request visible tab capture',
-            'error',
-          );
+          if (err instanceof Error && err.message) {
+            overlay.showNotice(requestId, err.message, 'error');
+          } else {
+            overlay.showNoticeKey(requestId, 'errRequestCaptureFailed', 'error');
+          }
         }
       } finally {
         if (overlay.getActiveRequestId() === requestId) {
@@ -331,13 +328,15 @@ export default defineContentScript({
                   roiPayload.metrics.contentBox,
                   message.requestId,
                 );
-                overlay.showNotice(
-                  message.requestId,
-                  err instanceof Error
-                    ? err.message
-                    : 'Failed to request visible tab capture',
-                  'error',
-                );
+                if (err instanceof Error && err.message) {
+                  overlay.showNotice(message.requestId, err.message, 'error');
+                } else {
+                  overlay.showNoticeKey(
+                    message.requestId,
+                    'errRequestCaptureFailed',
+                    'error',
+                  );
+                }
               }
               return;
             }
@@ -352,11 +351,19 @@ export default defineContentScript({
             );
 
             if (captureResponse && captureResponse.ok === false) {
-              overlay.showNotice(
-                message.requestId,
-                captureResponse.error || 'Failed to capture visible tab',
-                'error',
-              );
+              if (captureResponse.error) {
+                overlay.showNotice(
+                  message.requestId,
+                  captureResponse.error,
+                  'error',
+                );
+              } else {
+                overlay.showNoticeKey(
+                  message.requestId,
+                  'errCaptureFailed',
+                  'error',
+                );
+              }
             }
           },
         });
@@ -369,12 +376,10 @@ export default defineContentScript({
         }
         if (message.ok) {
           overlay.renderResult(message.requestId, message.result);
+        } else if (message.error) {
+          overlay.showNotice(message.requestId, message.error, 'error');
         } else {
-          overlay.showNotice(
-            message.requestId,
-            message.error || 'OCR analysis failed',
-            'error',
-          );
+          overlay.showNoticeKey(message.requestId, 'errOcrFailed', 'error');
         }
       }
     });
