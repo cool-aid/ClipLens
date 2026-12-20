@@ -308,6 +308,58 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
     expect(document.getElementById(OVERLAY_ROOT_ID)).toBeNull();
   });
 
+  it('dismisses an active ROI overlay on page scroll and clears owned selection', () => {
+    controller.startLoadingRoi({ x: 20, y: 20, width: 200, height: 120 }, 103);
+    controller.renderResult(103, makeOcrResult(['Scrolled ROI text'], 200, 120));
+
+    expect(controller.selectAll()).toBe(true);
+    expect(window.getSelection()?.toString()).toContain('Scrolled ROI text');
+
+    document.dispatchEvent(new Event('scroll'));
+
+    expect(controller.isActive()).toBe(false);
+    expect(controller.getActiveRequestId()).toBeNull();
+    expect(document.getElementById(OVERLAY_ROOT_ID)).toBeNull();
+    expect(window.getSelection()?.toString() ?? '').toBe('');
+  });
+
+  it('dismisses ROI overlay when an overlapping scrollable container scrolls, but ignores unrelated containers', () => {
+    const sidebar = document.createElement('div');
+    mockElementRect(sidebar, { left: 400, top: 20, width: 200, height: 300 });
+    const mainScroller = document.createElement('div');
+    mockElementRect(mainScroller, { left: 0, top: 0, width: 350, height: 500 });
+    document.body.append(sidebar, mainScroller);
+
+    controller.startLoadingRoi({ x: 50, y: 60, width: 200, height: 120 }, 104);
+    controller.renderResult(104, makeOcrResult(['SPA ROI text'], 200, 120));
+
+    // Unrelated non-overlapping scrollable container does not dismiss ROI
+    sidebar.dispatchEvent(new Event('scroll'));
+    expect(controller.isActive()).toBe(true);
+    expect(document.getElementById(OVERLAY_ROOT_ID)).not.toBeNull();
+
+    // Overlapping scroll container dismisses ROI
+    mainScroller.dispatchEvent(new Event('scroll'));
+    expect(controller.isActive()).toBe(false);
+    expect(document.getElementById(OVERLAY_ROOT_ID)).toBeNull();
+  });
+
+  it('keeps an element-bound image overlay active on page scroll', () => {
+    const img = document.createElement('img');
+    Object.defineProperty(img, 'naturalWidth', { value: 400, configurable: true });
+    Object.defineProperty(img, 'naturalHeight', { value: 300, configurable: true });
+    mockElementRect(img, { left: 10, top: 20, width: 400, height: 300 });
+    document.body.appendChild(img);
+
+    controller.startLoading(img, 105);
+    controller.renderResult(105, makeOcrResult(['Anchored image text'], 400, 300));
+
+    document.dispatchEvent(new Event('scroll'));
+
+    expect(controller.isActive()).toBe(true);
+    expect(document.getElementById(OVERLAY_ROOT_ID)).not.toBeNull();
+  });
+
   it('mounts in document.body with popover="manual" when a <video> is directly fullscreen', () => {
     const showPopoverSpy = vi.fn();
     const hidePopoverSpy = vi.fn();

@@ -93,7 +93,45 @@ export class OverlayController {
   private noticeTimerId: number | null = null;
   private dragAnchor: CaretPoint | null = null;
 
-  private readonly onScrollOrResize = (): void => {
+  private isRelevantRoiScrollTarget(target: EventTarget | null): boolean {
+    if (
+      target === window ||
+      target === document ||
+      target === document.documentElement ||
+      target === document.body ||
+      target === document.scrollingElement
+    ) {
+      return true;
+    }
+    if (!(target instanceof Element) || !this.roiRect) {
+      return false;
+    }
+    if (this.rootEl?.contains(target)) {
+      return false;
+    }
+    const rect = target.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) {
+      return false;
+    }
+    return (
+      rect.left < this.roiRect.x + this.roiRect.width &&
+      rect.right > this.roiRect.x &&
+      rect.top < this.roiRect.y + this.roiRect.height &&
+      rect.bottom > this.roiRect.y
+    );
+  }
+
+  private readonly onScroll = (event: Event): void => {
+    if (this.sessionMode === 'roi') {
+      if (this.isRelevantRoiScrollTarget(event.target)) {
+        this.dismiss();
+      }
+      return;
+    }
+    this.scheduleGeometrySync();
+  };
+
+  private readonly onResize = (): void => {
     this.scheduleGeometrySync();
   };
 
@@ -490,8 +528,8 @@ export class OverlayController {
       this.targetEl.removeEventListener('emptied', this.onVideoPlaybackChanged);
     }
 
-    window.removeEventListener('scroll', this.onScrollOrResize, true);
-    window.removeEventListener('resize', this.onScrollOrResize, true);
+    window.removeEventListener('scroll', this.onScroll, true);
+    window.removeEventListener('resize', this.onResize, true);
     window.removeEventListener('keydown', this.onKeyDown, true);
     window.removeEventListener('popstate', this.onNavigationChange);
     window.removeEventListener('hashchange', this.onNavigationChange);
@@ -743,11 +781,11 @@ export class OverlayController {
       }
     }
 
-    window.addEventListener('scroll', this.onScrollOrResize, {
+    window.addEventListener('scroll', this.onScroll, {
       capture: true,
       passive: true,
     });
-    window.addEventListener('resize', this.onScrollOrResize, {
+    window.addEventListener('resize', this.onResize, {
       capture: true,
       passive: true,
     });
