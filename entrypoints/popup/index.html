@@ -21,10 +21,15 @@
         </div>
       </div>
 
-      <span id="status-badge" class="status-pill" data-status="idle" aria-live="polite">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span class="status-label">Idle</span>
-      </span>
+      <div class="header-lang">
+        <svg class="lang-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.35" />
+          <path
+            d="M2.2 8H13.8M8 2C9.7 3.8 10.5 5.8 10.5 8C10.5 10.2 9.7 12.2 8 14C6.3 12.2 5.5 10.2 5.5 8C5.5 5.8 6.3 3.8 8 2Z"
+            stroke="currentColor" stroke-width="1.25" />
+        </svg>
+        <select id="ui-language-select" class="lang-select" aria-label="Language"></select>
+      </div>
     </header>
 
     <dl id="telemetry-strip" class="telemetry" aria-label="Engine status">
@@ -130,18 +135,6 @@
           Right-click any image or video, or use <strong>Capture Region</strong> (<span
             class="tip-shortcut">Ctrl+Shift+S</span> / <span class="tip-shortcut">Cmd+Shift+S</span>).
         </p>
-      </div>
-      <div class="footer-lang-row">
-        <label class="lang-picker" for="ui-language-select">
-          <svg class="lang-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.35" />
-            <path
-              d="M2.2 8H13.8M8 2C9.7 3.8 10.5 5.8 10.5 8C10.5 10.2 9.7 12.2 8 14C6.3 12.2 5.5 10.2 5.5 8C5.5 5.8 6.3 3.8 8 2Z"
-              stroke="currentColor" stroke-width="1.25" />
-          </svg>
-          <span id="ui-language-label" class="lang-label">Language</span>
-        </label>
-        <select id="ui-language-select" class="lang-select" aria-labelledby="ui-language-label"></select>
       </div>
     </footer>
   </main>

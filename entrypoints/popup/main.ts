@@ -33,20 +33,6 @@ function formatMegabytes(valueMb: number): string {
   return t('sizeMegabytes', valueMb.toFixed(1));
 }
 
-function formatModelStatus(status: EngineStatus['modelStatus']): string {
-  switch (status) {
-    case 'ready':
-      return t('statusReady');
-    case 'loading':
-      return t('statusLoading');
-    case 'error':
-      return t('statusError');
-    case 'idle':
-    default:
-      return t('statusIdle');
-  }
-}
-
 function formatBackend(backend: InferenceBackend | null): string {
   switch (backend) {
     case 'webgpu':
@@ -163,15 +149,11 @@ function renderPopupTip(): void {
 }
 
 function renderLanguageSelect(): void {
-  const labelEl = document.getElementById('ui-language-label');
   const selectEl = document.getElementById('ui-language-select') as HTMLSelectElement | null;
-  const labelText = t('uiLanguageLabel');
-
-  if (labelEl) {
-    labelEl.textContent = labelText;
-  }
   if (!selectEl) return;
 
+  const labelText = t('uiLanguageLabel');
+  selectEl.setAttribute('aria-label', labelText);
   selectEl.title = labelText;
 
   if (selectEl.options.length !== UI_LANGUAGE_OPTIONS.length) {
@@ -208,21 +190,8 @@ export function renderEngineStatus(status: EngineStatus): void {
     koreanPackInstalled = status.koreanInstalled;
   }
 
-  const badgeEl = document.getElementById('status-badge');
   const engineEl = document.getElementById('engine-value');
   const modelEl = document.getElementById('model-value');
-
-  const label = formatModelStatus(status.modelStatus);
-
-  if (badgeEl) {
-    const labelEl = badgeEl.querySelector('.status-label');
-    if (labelEl) {
-      labelEl.textContent = label;
-    } else {
-      badgeEl.textContent = label;
-    }
-    badgeEl.dataset.status = status.modelStatus;
-  }
 
   if (engineEl) {
     engineEl.textContent = formatBackend(status.backend);
@@ -325,10 +294,6 @@ export function applyTranslations(): void {
     renderError();
   } else {
     setText('engine-value', formatBackend(null));
-    const badgeLabel = document.querySelector('#status-badge .status-label');
-    if (badgeLabel) {
-      badgeLabel.textContent = formatModelStatus('idle');
-    }
     renderError();
   }
 
