@@ -4,6 +4,18 @@
 
 Because the text layer lives in the light DOM (rather than a Shadow Root) at `z-index: 2147483640`, native drag-selection, `Ctrl/Cmd+C`, and third-party selection-based extensions such as **TransMatrix** (`z-index: 2147483647`) work seamlessly without tight coupling.
 
+## Demo
+
+[Watch the LensText demo video (1080p60, MP4)](https://github.com/cool-aid/LensText/releases/download/v0.1.0/LensText_Demo_1080p60.mp4)
+
+## Install (Stable Releases)
+
+For ready-to-use builds, download the latest stable version from [GitHub Releases](https://github.com/cool-aid/LensText/releases):
+
+1. Download the `LensText-v*.zip` asset from the latest release and unzip it.
+2. Open `chrome://extensions` in Chrome and enable **Developer mode**.
+3. Click **Load unpacked** and select the unzipped folder (which contains `manifest.json`).
+
 ## Features
 
 - **Minimal permissions**: Uses only `activeTab`, `contextMenus`, and `offscreen`—no `<all_urls>` host permission.
