@@ -6,7 +6,11 @@ Because the text layer lives in the light DOM (rather than a Shadow Root) at `z-
 
 ## Demo
 
-[Watch the LensText demo video (1080p60, MP4)](https://github.com/cool-aid/LensText/releases/download/v0.1.0/LensText_Demo_1080p60.mp4)
+
+
+https://github.com/user-attachments/assets/48bbf558-54f9-42c9-8e7f-4e832be01272
+
+
 
 ## Install (Stable Releases)
 
