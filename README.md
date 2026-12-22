@@ -95,6 +95,7 @@ Staged and SHA-256 verified by `scripts/prepare-ocr-models.mjs` from the officia
 
 ## Licensing & Attribution
 
+- **LensText Source Code**: Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) — free for personal and noncommercial use; commercial use is not permitted without separate permission.
 - **PaddleOCR / PP-OCRv5 Models**: Developed by the [PaddlePaddle Team](https://github.com/PaddlePaddle/PaddleOCR) and released under the **Apache License 2.0**.
 - **RapidOCR ONNX Conversions**: Converted and distributed by [RapidAI/RapidOCR](https://github.com/RapidAI/RapidOCR) under the **Apache License 2.0**.
 - **ONNX Runtime Web**: Developed by Microsoft ([onnxruntime](https://github.com/microsoft/onnxruntime)) and released under the **MIT License**.
