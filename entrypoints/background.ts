@@ -8,452 +8,228 @@ import {
 } from '../lib/protocol';
 import type { EngineStatus } from '../lib/types';
 
-const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
-
-const IDLE_ENGINE_STATUS: EngineStatus = {
-  offscreenReady: false,
-  backend: null,
-  modelStatus: 'idle',
-  errorMessage: null,
-};
+const OFFSCREEN_PATH = 'offscreen.html';
+const IDLE_STATUS: EngineStatus = { offscreenReady: false, backend: null, modelStatus: 'idle', errorMessage: null };
 
 export default defineBackground(() => {
   let nextRequestId = 1;
   let creatingOffscreen: Promise<void> | null = null;
 
-  function registerContextMenu(): void {
+  const registerMenu = () =>
     chrome.contextMenus.removeAll(() => {
       void chrome.runtime.lastError;
       chrome.contextMenus.create(
-        {
-          id: CONTEXT_MENU_ID,
-          title: t('contextMenuSelectText'),
-          contexts: ['image', 'video'],
-        },
-        () => {
-          void chrome.runtime.lastError;
-        },
+        { id: CONTEXT_MENU_ID, title: t('contextMenuSelectText'), contexts: ['image', 'video'] },
+        () => void chrome.runtime.lastError,
       );
     });
-  }
-
-  function updateContextMenuTitle(): void {
-    chrome.contextMenus.update(
-      CONTEXT_MENU_ID,
-      { title: t('contextMenuSelectText') },
-      () => {
-        if (chrome.runtime.lastError) {
-          registerContextMenu();
-        }
-      },
-    );
-  }
 
   const uiLanguageReady = initUiLanguage(() => {
-    updateContextMenuTitle();
+    chrome.contextMenus.update(CONTEXT_MENU_ID, { title: t('contextMenuSelectText') }, () => {
+      if (chrome.runtime.lastError) registerMenu();
+    });
   });
 
-  async function hasOffscreenDocument(): Promise<boolean> {
-    if (typeof chrome.runtime.getContexts !== 'function') {
-      return false;
-    }
-    const offscreenUrl = chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH);
+  async function hasOffscreen(): Promise<boolean> {
+    if (typeof chrome.runtime.getContexts !== 'function') return false;
     const contexts = await chrome.runtime.getContexts({
       contextTypes: ['OFFSCREEN_DOCUMENT' as chrome.runtime.ContextType],
-      documentUrls: [offscreenUrl],
+      documentUrls: [chrome.runtime.getURL(OFFSCREEN_PATH)],
     });
     return contexts.length > 0;
   }
 
-  async function ensureOffscreenDocument(): Promise<void> {
-    if (await hasOffscreenDocument()) {
-      return;
+  async function ensureOffscreen(): Promise<void> {
+    if (await hasOffscreen()) return;
+    if (!creatingOffscreen) {
+      creatingOffscreen = chrome.offscreen
+        .createDocument({
+          url: OFFSCREEN_PATH,
+          reasons: ['DOM_SCRAPING' as chrome.offscreen.Reason],
+          justification: 'Run on-device WebGPU/WASM OCR inference and image cropping in an offscreen document.',
+        })
+        .finally(() => {
+          creatingOffscreen = null;
+        });
     }
-    if (creatingOffscreen) {
-      await creatingOffscreen;
-      return;
-    }
-
-    creatingOffscreen = chrome.offscreen.createDocument({
-      url: OFFSCREEN_DOCUMENT_PATH,
-      reasons: ['DOM_SCRAPING' as chrome.offscreen.Reason],
-      justification:
-        'Run on-device WebGPU/WASM OCR inference and image cropping in an offscreen document.',
-    });
-
-    try {
-      await creatingOffscreen;
-    } finally {
-      creatingOffscreen = null;
-    }
+    await creatingOffscreen;
   }
 
-  async function sendResultToTab(
+  async function sendToTab(
     tabId: number,
-    frameId: number | undefined,
-    message: Extract<LensTextMessage, { type: 'LENSTEXT_ANALYSIS_RESULT' }>,
+    message: LensTextMessage,
+    frameId?: number,
+    injectOnFail = false,
   ): Promise<void> {
+    const send = () =>
+      typeof frameId === 'number'
+        ? chrome.tabs.sendMessage(tabId, message, { frameId })
+        : chrome.tabs.sendMessage(tabId, message);
     try {
-      if (typeof frameId === 'number') {
-        await chrome.tabs.sendMessage(tabId, message, { frameId });
-      } else {
-        await chrome.tabs.sendMessage(tabId, message);
-      }
+      await send();
     } catch {
-      // Tab or frame may have navigated away or closed before OCR completed.
-    }
-  }
-
-  async function forwardToOffscreenAndDeliver(
-    tabId: number,
-    frameId: number | undefined,
-    offscreenMessage: Extract<
-      LensTextMessage,
-      { type: 'LENSTEXT_OFFSCREEN_RUN_OCR' }
-    >,
-  ): Promise<void> {
-    try {
-      await ensureOffscreenDocument();
-      const response = (await chrome.runtime.sendMessage(
-        offscreenMessage,
-      )) as OffscreenOcrResponse | undefined;
-
-      if (response?.ok && response.result) {
-        await sendResultToTab(tabId, frameId, {
-          type: 'LENSTEXT_ANALYSIS_RESULT',
-          requestId: offscreenMessage.requestId,
-          ok: true,
-          acquisitionPath: offscreenMessage.acquisitionPath,
-          result: response.result,
-        });
-      } else {
-        await sendResultToTab(tabId, frameId, {
-          type: 'LENSTEXT_ANALYSIS_RESULT',
-          requestId: offscreenMessage.requestId,
-          ok: false,
-          error: response?.error || t('errOcrNoResult'),
-        });
-      }
-    } catch (err) {
-      await sendResultToTab(tabId, frameId, {
-        type: 'LENSTEXT_ANALYSIS_RESULT',
-        requestId: offscreenMessage.requestId,
-        ok: false,
-        error:
-          err instanceof Error ? err.message : t('errOcrRunFailed'),
-      });
-    }
-  }
-
-  async function handleTabCapture(
-    tabId: number,
-    windowId: number,
-    frameId: number | undefined,
-    message: Extract<LensTextMessage, { type: 'LENSTEXT_REQUEST_TAB_CAPTURE' }>,
-    sendResponse: (response: { ok: boolean; error?: string }) => void,
-  ): Promise<void> {
-    let screenshotDataUrl: string;
-    try {
-      screenshotDataUrl = await chrome.tabs.captureVisibleTab(windowId, {
-        format: 'png',
-      });
-      sendResponse({ ok: true });
-    } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : t('errCaptureFailed');
-      sendResponse({ ok: false, error: errorMessage });
-      await sendResultToTab(tabId, frameId, {
-        type: 'LENSTEXT_ANALYSIS_RESULT',
-        requestId: message.requestId,
-        ok: false,
-        error: errorMessage,
-      });
-      return;
-    }
-
-    void forwardToOffscreenAndDeliver(tabId, frameId, {
-      type: 'LENSTEXT_OFFSCREEN_RUN_OCR',
-      requestId: message.requestId,
-      imageDataUrl: screenshotDataUrl,
-      acquisitionPath: 'visible-tab-crop',
-      naturalWidth: message.metrics.naturalWidth,
-      naturalHeight: message.metrics.naturalHeight,
-      cropMapping: message.cropMapping,
-    });
-  }
-
-  function isCandidatePageTab(tab: chrome.tabs.Tab): boolean {
-    if (tab.id === undefined) {
-      return false;
-    }
-    if (!tab.url) {
-      // Without the "tabs" permission, Chrome omits `url` on non-extension tabs
-      // until activeTab is granted, while exposing `chrome-extension://` URLs.
-      return true;
-    }
-    return (
-      tab.url.startsWith('http://') ||
-      tab.url.startsWith('https://') ||
-      tab.url.startsWith('file://')
-    );
-  }
-
-  function pickMostRecentPageTab(
-    tabs: chrome.tabs.Tab[],
-  ): chrome.tabs.Tab | undefined {
-    return tabs
-      .filter(isCandidatePageTab)
-      .sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
-  }
-
-  async function resolveRoiTargetTabId(
-    explicitTabId?: number,
-  ): Promise<number | undefined> {
-    if (explicitTabId !== undefined) {
-      return explicitTabId;
-    }
-
-    const [activeTab] = await chrome.tabs.query({
-      active: true,
-      lastFocusedWindow: true,
-    });
-    if (activeTab && isCandidatePageTab(activeTab)) {
-      return activeTab.id;
-    }
-
-    // When popup.html is opened as a tab, the active tab is chrome-extension://.
-    // Fall back to the most recently accessed webpage tab.
-    const windowTabs = await chrome.tabs.query({ lastFocusedWindow: true });
-    let fallbackTab = pickMostRecentPageTab(windowTabs);
-    if (!fallbackTab) {
-      const allTabs = await chrome.tabs.query({});
-      fallbackTab = pickMostRecentPageTab(allTabs);
-    }
-
-    if (fallbackTab?.id !== undefined) {
+      if (!injectOnFail) return;
       try {
-        await chrome.tabs.update(fallbackTab.id, { active: true });
-      } catch {
-        // Ignore if tab activation fails; messaging still targets fallbackTab.id.
+        await chrome.scripting.executeScript({
+          target: typeof frameId === 'number' ? { tabId, frameIds: [frameId] } : { tabId },
+          files: ['content-scripts/content.js'],
+        });
+        await send();
+      } catch (err) {
+        console.warn('[LensText] Could not deliver message to page:', err);
       }
-      return fallbackTab.id;
     }
+  }
 
+  async function forwardToOffscreen(
+    tabId: number,
+    frameId: number | undefined,
+    msg: Extract<LensTextMessage, { type: 'LENSTEXT_OFFSCREEN_RUN_OCR' }>,
+  ): Promise<void> {
+    try {
+      await ensureOffscreen();
+      const res = (await chrome.runtime.sendMessage(msg)) as OffscreenOcrResponse | undefined;
+      await sendToTab(
+        tabId,
+        res?.ok && res.result
+          ? { type: 'LENSTEXT_ANALYSIS_RESULT', requestId: msg.requestId, ok: true, acquisitionPath: msg.acquisitionPath, result: res.result }
+          : { type: 'LENSTEXT_ANALYSIS_RESULT', requestId: msg.requestId, ok: false, error: res?.error || t('errOcrNoResult') },
+        frameId,
+      );
+    } catch (err) {
+      await sendToTab(
+        tabId,
+        { type: 'LENSTEXT_ANALYSIS_RESULT', requestId: msg.requestId, ok: false, error: err instanceof Error ? err.message : t('errOcrRunFailed') },
+        frameId,
+      );
+    }
+  }
+
+  const isPageTab = (tab: chrome.tabs.Tab): boolean =>
+    tab.id !== undefined && (!tab.url || /^(https?|file):\/\//.test(tab.url));
+
+  async function resolveRoiTabId(explicitTabId?: number): Promise<number | undefined> {
+    if (explicitTabId !== undefined) return explicitTabId;
+    const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (active && isPageTab(active)) return active.id;
+
+    const pick = (tabs: chrome.tabs.Tab[]) =>
+      tabs.filter(isPageTab).sort((a, b) => (b.lastAccessed ?? 0) - (a.lastAccessed ?? 0))[0];
+    const fallback = pick(await chrome.tabs.query({ lastFocusedWindow: true })) ?? pick(await chrome.tabs.query({}));
+    if (fallback?.id !== undefined) {
+      await chrome.tabs.update(fallback.id, { active: true }).catch(() => {});
+      return fallback.id;
+    }
     return undefined;
   }
 
-  async function startRoiCaptureInActiveTab(
-    explicitTabId?: number,
-  ): Promise<void> {
-    const targetTabId = await resolveRoiTargetTabId(explicitTabId);
-    if (targetTabId === undefined) {
-      return;
-    }
-
-    const requestId = nextRequestId++;
-    const message: LensTextMessage = {
-      type: 'LENSTEXT_TOGGLE_ROI_MARQUEE',
-      requestId,
-    };
-
-    try {
-      await chrome.tabs.sendMessage(targetTabId, message, { frameId: 0 });
-    } catch {
-      // Content script may not yet be injected on tabs that were already open
-      // before the extension was installed/reloaded. Inject on demand via activeTab.
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId: targetTabId, frameIds: [0] },
-          files: ['content-scripts/content.js'],
-        });
-        await chrome.tabs.sendMessage(targetTabId, message, { frameId: 0 });
-      } catch (err) {
-        console.warn('[LensText] Could not start region capture on this page:', err);
-      }
+  async function startRoiCapture(explicitTabId?: number): Promise<void> {
+    const tabId = await resolveRoiTabId(explicitTabId);
+    if (tabId !== undefined) {
+      await sendToTab(tabId, { type: 'LENSTEXT_TOGGLE_ROI_MARQUEE', requestId: nextRequestId++ }, 0, true);
     }
   }
 
-  async function queryEngineStatus(): Promise<EngineStatus> {
+  async function queryOffscreenStatus(
+    type: 'LENSTEXT_OFFSCREEN_GET_STATUS' | 'LENSTEXT_OFFSCREEN_SYNC_PACKS',
+    errKey: 'errStatusQueryFailed' | 'errPackSyncFailed',
+  ): Promise<EngineStatus> {
     try {
-      const ready = await hasOffscreenDocument();
-      if (!ready) {
-        return { ...IDLE_ENGINE_STATUS };
-      }
-
-      const response = (await chrome.runtime.sendMessage({
-        type: 'LENSTEXT_OFFSCREEN_GET_STATUS',
-      } satisfies LensTextMessage)) as
+      if (!(await hasOffscreen())) return { ...IDLE_STATUS };
+      const res = (await chrome.runtime.sendMessage({ type } satisfies LensTextMessage)) as
         | EngineStatus
         | OffscreenOcrResponse
         | undefined;
-
-      if (response && typeof response === 'object') {
-        if ('status' in response && response.status && 'modelStatus' in response.status) {
-          return response.status;
-        }
-        if ('modelStatus' in response) {
-          return response;
-        }
+      if (res && typeof res === 'object') {
+        if ('status' in res && res.status && 'modelStatus' in res.status) return res.status;
+        if ('modelStatus' in res) return res;
       }
-
-      return {
-        offscreenReady: true,
-        backend: null,
-        modelStatus: 'idle',
-        errorMessage: null,
-      };
+      return { ...IDLE_STATUS, offscreenReady: true };
     } catch (err) {
-      return {
-        offscreenReady: false,
-        backend: null,
-        modelStatus: 'error',
-        errorMessage:
-          err instanceof Error ? err.message : t('errStatusQueryFailed'),
-      };
+      return { ...IDLE_STATUS, modelStatus: 'error', errorMessage: err instanceof Error ? err.message : t(errKey) };
     }
   }
 
-  chrome.runtime.onInstalled.addListener(() => {
-    void uiLanguageReady.then(() => {
-      registerContextMenu();
-    });
-  });
-
-  chrome.runtime.onStartup.addListener(() => {
-    void uiLanguageReady.then(() => {
-      registerContextMenu();
-    });
-  });
+  chrome.runtime.onInstalled.addListener(() => void uiLanguageReady.then(registerMenu));
+  chrome.runtime.onStartup.addListener(() => void uiLanguageReady.then(registerMenu));
 
   chrome.contextMenus.onClicked.addListener((info, tab) => {
-    if (info.menuItemId !== CONTEXT_MENU_ID || tab?.id === undefined) {
-      return;
-    }
-
-    const tabId = tab.id;
+    if (info.menuItemId !== CONTEXT_MENU_ID || tab?.id === undefined) return;
     const frameId = typeof info.frameId === 'number' ? info.frameId : undefined;
-    const requestId = nextRequestId++;
-    const message: LensTextMessage = {
-      type: 'LENSTEXT_START_ANALYSIS',
-      requestId,
-      srcUrl: info.srcUrl,
-    };
-
-    const sendToTab = () =>
-      frameId !== undefined
-        ? chrome.tabs.sendMessage(tabId, message, { frameId })
-        : chrome.tabs.sendMessage(tabId, message);
-
-    void sendToTab().catch(async () => {
-      // Content script may not yet be injected on tabs that were already open
-      // before the extension was installed/reloaded. Inject on demand via activeTab.
-      try {
-        await chrome.scripting.executeScript({
-          target: frameId !== undefined ? { tabId, frameIds: [frameId] } : { tabId },
-          files: ['content-scripts/content.js'],
-        });
-        await sendToTab();
-      } catch (err) {
-        console.warn('[LensText] Could not start analysis on this page:', err);
-      }
-    });
+    void sendToTab(
+      tab.id,
+      { type: 'LENSTEXT_START_ANALYSIS', requestId: nextRequestId++, srcUrl: info.srcUrl },
+      frameId,
+      true,
+    );
   });
 
   chrome.commands.onCommand.addListener((command, tab) => {
-    if (command === CAPTURE_REGION_COMMAND) {
-      void startRoiCaptureInActiveTab(tab?.id);
-    }
+    if (command === CAPTURE_REGION_COMMAND) void startRoiCapture(tab?.id);
   });
 
-  chrome.runtime.onMessage.addListener(
-    (rawMessage: unknown, sender, sendResponse) => {
-      if (!rawMessage || typeof rawMessage !== 'object') {
-        return false;
-      }
+  chrome.runtime.onMessage.addListener((raw: unknown, sender, sendResponse) => {
+    if (!raw || typeof raw !== 'object') return false;
+    const msg = raw as LensTextMessage;
 
-      const message = rawMessage as LensTextMessage;
-
-      if (message.type === 'LENSTEXT_POPUP_START_ROI') {
-        void startRoiCaptureInActiveTab();
-        sendResponse({ ok: true });
-        return false;
-      }
-
-      if (message.type === 'LENSTEXT_ACQUIRED_DIRECT') {
-        const tabId = sender.tab?.id;
-        if (tabId === undefined) {
-          return false;
-        }
-        void forwardToOffscreenAndDeliver(tabId, sender.frameId, {
-          type: 'LENSTEXT_OFFSCREEN_RUN_OCR',
-          requestId: message.requestId,
-          imageDataUrl: message.dataUrl,
-          acquisitionPath: 'direct-full-res',
-          naturalWidth: message.naturalWidth,
-          naturalHeight: message.naturalHeight,
-        });
-        return false;
-      }
-
-      if (message.type === 'LENSTEXT_REQUEST_TAB_CAPTURE') {
-        const tabId = sender.tab?.id;
-        const windowId = sender.tab?.windowId;
-        if (tabId === undefined || windowId === undefined) {
-          sendResponse({ ok: false, error: t('errMissingTabContext') });
-          return false;
-        }
-        void handleTabCapture(
-          tabId,
-          windowId,
-          sender.frameId,
-          message,
-          sendResponse,
-        );
-        return true;
-      }
-
-      if (message.type === 'LENSTEXT_GET_ENGINE_STATUS') {
-        void queryEngineStatus().then((status) => {
-          sendResponse(status);
-        });
-        return true;
-      }
-
-      if (message.type === 'LENSTEXT_SYNC_OCR_PACKS') {
-        void (async () => {
-          try {
-            const ready = await hasOffscreenDocument();
-            if (!ready) {
-              sendResponse({
-                ...IDLE_ENGINE_STATUS,
-              } satisfies EngineStatus);
-              return;
-            }
-            const response = (await chrome.runtime.sendMessage({
-              type: 'LENSTEXT_OFFSCREEN_SYNC_PACKS',
-            } satisfies LensTextMessage)) as OffscreenOcrResponse | undefined;
-            if (response?.status) {
-              sendResponse(response.status);
-            } else {
-              sendResponse({
-                ...IDLE_ENGINE_STATUS,
-                offscreenReady: true,
-              } satisfies EngineStatus);
-            }
-          } catch (err) {
-            sendResponse({
-              offscreenReady: false,
-              backend: null,
-              modelStatus: 'error',
-              errorMessage:
-                err instanceof Error ? err.message : t('errPackSyncFailed'),
-            } satisfies EngineStatus);
-          }
-        })();
-        return true;
-      }
-
+    if (msg.type === 'LENSTEXT_POPUP_START_ROI') {
+      void startRoiCapture();
+      sendResponse({ ok: true });
       return false;
-    },
-  );
+    }
+
+    if (msg.type === 'LENSTEXT_ACQUIRED_DIRECT') {
+      if (sender.tab?.id !== undefined) {
+        void forwardToOffscreen(sender.tab.id, sender.frameId, {
+          type: 'LENSTEXT_OFFSCREEN_RUN_OCR',
+          requestId: msg.requestId,
+          imageDataUrl: msg.dataUrl,
+          acquisitionPath: 'direct-full-res',
+          naturalWidth: msg.naturalWidth,
+          naturalHeight: msg.naturalHeight,
+        });
+      }
+      return false;
+    }
+
+    if (msg.type === 'LENSTEXT_REQUEST_TAB_CAPTURE') {
+      const tabId = sender.tab?.id, windowId = sender.tab?.windowId;
+      if (tabId === undefined || windowId === undefined) {
+        sendResponse({ ok: false, error: t('errMissingTabContext') });
+        return false;
+      }
+      void (async () => {
+        try {
+          const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+          sendResponse({ ok: true });
+          void forwardToOffscreen(tabId, sender.frameId, {
+            type: 'LENSTEXT_OFFSCREEN_RUN_OCR',
+            requestId: msg.requestId,
+            imageDataUrl: dataUrl,
+            acquisitionPath: 'visible-tab-crop',
+            naturalWidth: msg.metrics.naturalWidth,
+            naturalHeight: msg.metrics.naturalHeight,
+            cropMapping: msg.cropMapping,
+          });
+        } catch (err) {
+          const error = err instanceof Error ? err.message : t('errCaptureFailed');
+          sendResponse({ ok: false, error });
+          await sendToTab(tabId, { type: 'LENSTEXT_ANALYSIS_RESULT', requestId: msg.requestId, ok: false, error }, sender.frameId);
+        }
+      })();
+      return true;
+    }
+
+    if (msg.type === 'LENSTEXT_GET_ENGINE_STATUS') {
+      void queryOffscreenStatus('LENSTEXT_OFFSCREEN_GET_STATUS', 'errStatusQueryFailed').then(sendResponse);
+      return true;
+    }
+
+    if (msg.type === 'LENSTEXT_SYNC_OCR_PACKS') {
+      void queryOffscreenStatus('LENSTEXT_OFFSCREEN_SYNC_PACKS', 'errPackSyncFailed').then(sendResponse);
+      return true;
+    }
+
+    return false;
+  });
 });

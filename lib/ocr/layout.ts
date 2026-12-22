@@ -5,313 +5,139 @@ export interface LayoutResult {
   lines: OcrLine[];
 }
 
+const overlap = (a0: number, a1: number, b0: number, b1: number): number => Math.min(a1, b1) - Math.max(a0, b0);
+
 function unionBbox(rects: Rect[]): Rect {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const r of rects) {
-    if (r.x < minX) minX = r.x;
-    if (r.y < minY) minY = r.y;
-    if (r.x + r.width > maxX) maxX = r.x + r.width;
-    if (r.y + r.height > maxY) maxY = r.y + r.height;
+    if (r.x < x0) x0 = r.x;
+    if (r.y < y0) y0 = r.y;
+    if (r.x + r.width > x1) x1 = r.x + r.width;
+    if (r.y + r.height > y1) y1 = r.y + r.height;
   }
-  return {
-    x: minX,
-    y: minY,
-    width: Math.max(0, maxX - minX),
-    height: Math.max(0, maxY - minY),
-  };
-}
-
-class UnionFind {
-  private readonly parent: Int32Array;
-
-  constructor(size: number) {
-    this.parent = new Int32Array(size);
-    for (let i = 0; i < size; i++) {
-      this.parent[i] = i;
-    }
-  }
-
-  find(x: number): number {
-    let root = x;
-    while (this.parent[root] !== root) {
-      root = this.parent[root]!;
-    }
-    let curr = x;
-    while (curr !== root) {
-      const next = this.parent[curr]!;
-      this.parent[curr] = root;
-      curr = next;
-    }
-    return root;
-  }
-
-  union(a: number, b: number): void {
-    const ra = this.find(a);
-    const rb = this.find(b);
-    if (ra !== rb) {
-      this.parent[rb] = ra;
-    }
-  }
-}
-
-function intervalOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number): number {
-  return Math.min(aEnd, bEnd) - Math.max(aStart, bStart);
+  return { x: x0, y: y0, width: Math.max(0, x1 - x0), height: Math.max(0, y1 - y0) };
 }
 
 function shouldGroupHorizontal(a: OcrLine, b: OcrLine): boolean {
-  const ra = a.bbox;
-  const rb = b.bbox;
+  const ra = a.bbox, rb = b.bbox;
   const maxH = Math.max(ra.height, rb.height, 1);
   const minH = Math.max(Math.min(ra.height, rb.height), 1);
   const maxW = Math.max(ra.width, rb.width, 1);
   const minW = Math.max(Math.min(ra.width, rb.width), 1);
+  const hOv = overlap(ra.x, ra.x + ra.width, rb.x, rb.x + rb.width);
+  const vOv = overlap(ra.y, ra.y + ra.height, rb.y, rb.y + rb.height);
+  const vGap = Math.max(0, -vOv);
 
-  const hOverlap = intervalOverlap(ra.x, ra.x + ra.width, rb.x, rb.x + rb.width);
-  const vOverlap = intervalOverlap(ra.y, ra.y + ra.height, rb.y, rb.y + rb.height);
-  const hGap = Math.max(0, -hOverlap);
-  const vGap = Math.max(0, -vOverlap);
-
-  // Stacked lines in the same column.
-  if (hOverlap > 0 && vGap <= 1.4 * minH) {
-    // Prevent wide headers/footers from bridging narrower multi-column blocks,
-    // while still keeping a short trailing line attached to its own left-aligned paragraph.
-    if (maxW / minW > 1.8) {
-      if (Math.abs(ra.x - rb.x) > maxH || vGap > 0.75 * minH) {
-        return false;
-      }
-    }
-    if (hOverlap / minW >= 0.25 || Math.abs(ra.x - rb.x) <= 1.5 * maxH) {
-      return true;
-    }
+  if (hOv > 0 && vGap <= 1.4 * minH) {
+    if (maxW / minW > 1.8 && (Math.abs(ra.x - rb.x) > maxH || vGap > 0.75 * minH)) return false;
+    if (hOv / minW >= 0.25 || Math.abs(ra.x - rb.x) <= 1.5 * maxH) return true;
   }
-
-  // Adjacent fragments on the same visual row with a small gap.
-  if (vOverlap >= 0.5 * minH && hGap <= 1.2 * maxH) {
-    return true;
-  }
-
-  return false;
+  return vOv >= 0.5 * minH && Math.max(0, -hOv) <= 1.2 * maxH;
 }
 
 function shouldGroupVertical(a: OcrLine, b: OcrLine): boolean {
-  const ra = a.bbox;
-  const rb = b.bbox;
+  const ra = a.bbox, rb = b.bbox;
   const maxW = Math.max(ra.width, rb.width, 1);
-
-  const hOverlap = intervalOverlap(ra.x, ra.x + ra.width, rb.x, rb.x + rb.width);
-  const vOverlap = intervalOverlap(ra.y, ra.y + ra.height, rb.y, rb.y + rb.height);
-  const hGap = Math.max(0, -hOverlap);
-  const vGap = Math.max(0, -vOverlap);
-
-  // Vertical segments in the same column.
-  if (hOverlap > 0 && vGap <= 1.8 * maxW) {
-    return true;
-  }
-
-  // Neighboring vertical columns in the same CJK text block.
-  if (vOverlap > 0 && hGap <= 2.0 * maxW) {
-    return true;
-  }
-
-  return false;
+  const hOv = overlap(ra.x, ra.x + ra.width, rb.x, rb.x + rb.width);
+  const vOv = overlap(ra.y, ra.y + ra.height, rb.y, rb.y + rb.height);
+  return (hOv > 0 && Math.max(0, -vOv) <= 1.8 * maxW) || (vOv > 0 && Math.max(0, -hOv) <= 2.0 * maxW);
 }
 
 function sortHorizontalLines(lines: OcrLine[]): OcrLine[] {
   if (lines.length <= 1) return lines.slice();
-
-  // Sort by y-center first, then cluster into visual rows so same-row fragments
-  // are ordered strictly left-to-right.
-  const byY = lines
-    .slice()
-    .sort((a, b) => a.bbox.y + a.bbox.height / 2 - (b.bbox.y + b.bbox.height / 2));
-
+  const byY = lines.slice().sort((a, b) => a.bbox.y + a.bbox.height / 2 - (b.bbox.y + b.bbox.height / 2));
   const rows: OcrLine[][] = [];
   for (const line of byY) {
-    const cy = line.bbox.y + line.bbox.height / 2;
-    const currentRow = rows[rows.length - 1];
-    if (!currentRow) {
-      rows.push([line]);
-      continue;
-    }
-    const ref = currentRow[0]!;
-    const refCy = ref.bbox.y + ref.bbox.height / 2;
-    const threshold = Math.max(Math.min(ref.bbox.height, line.bbox.height) * 0.5, 4);
-    if (Math.abs(cy - refCy) <= threshold) {
-      currentRow.push(line);
+    const row = rows[rows.length - 1];
+    const ref = row?.[0];
+    if (
+      row &&
+      ref &&
+      Math.abs(line.bbox.y + line.bbox.height / 2 - (ref.bbox.y + ref.bbox.height / 2)) <=
+        Math.max(Math.min(ref.bbox.height, line.bbox.height) * 0.5, 4)
+    ) {
+      row.push(line);
     } else {
       rows.push([line]);
     }
   }
-
-  const sorted: OcrLine[] = [];
-  for (const row of rows) {
-    row.sort((a, b) => a.bbox.x - b.bbox.x);
-    sorted.push(...row);
-  }
-  return sorted;
+  return rows.flatMap((row) => row.sort((a, b) => a.bbox.x - b.bbox.x));
 }
 
 function sortVerticalLines(lines: OcrLine[]): OcrLine[] {
   if (lines.length <= 1) return lines.slice();
-
-  // Sort by descending x-center (right-to-left) and cluster into vertical columns.
-  const byXDesc = lines
-    .slice()
-    .sort((a, b) => b.bbox.x + b.bbox.width / 2 - (a.bbox.x + a.bbox.width / 2));
-
-  const columns: Array<{ centerX: number; width: number; lines: OcrLine[] }> = [];
-  for (const line of byXDesc) {
+  const byX = lines.slice().sort((a, b) => b.bbox.x + b.bbox.width / 2 - (a.bbox.x + a.bbox.width / 2));
+  const cols: Array<{ cx: number; w: number; lines: OcrLine[] }> = [];
+  for (const line of byX) {
     const cx = line.bbox.x + line.bbox.width / 2;
-    const lastCol = columns[columns.length - 1];
-    if (!lastCol) {
-      columns.push({ centerX: cx, width: line.bbox.width, lines: [line] });
-      continue;
-    }
-    const threshold = Math.max(Math.max(lastCol.width, line.bbox.width) * 0.6, 4);
-    if (Math.abs(cx - lastCol.centerX) <= threshold) {
-      lastCol.lines.push(line);
-      const count = lastCol.lines.length;
-      lastCol.centerX = (lastCol.centerX * (count - 1) + cx) / count;
-      lastCol.width = Math.max(lastCol.width, line.bbox.width);
+    const last = cols[cols.length - 1];
+    if (last && Math.abs(cx - last.cx) <= Math.max(Math.max(last.w, line.bbox.width) * 0.6, 4)) {
+      last.lines.push(line);
+      last.cx = (last.cx * (last.lines.length - 1) + cx) / last.lines.length;
+      last.w = Math.max(last.w, line.bbox.width);
     } else {
-      columns.push({ centerX: cx, width: line.bbox.width, lines: [line] });
+      cols.push({ cx, w: line.bbox.width, lines: [line] });
     }
   }
-
-  // Columns are right-to-left; within each column, lines are top-to-bottom.
-  columns.sort((a, b) => b.centerX - a.centerX);
-  const sorted: OcrLine[] = [];
-  for (const col of columns) {
-    col.lines.sort((a, b) => a.bbox.y - b.bbox.y);
-    sorted.push(...col.lines);
-  }
-  return sorted;
+  return cols
+    .sort((a, b) => b.cx - a.cx)
+    .flatMap((col) => col.lines.sort((a, b) => a.bbox.y - b.bbox.y));
 }
 
-function buildBlocksForOrientation(
-  lines: OcrLine[],
-  orientation: TextOrientation,
-): OcrBlock[] {
+function buildBlocksForOrientation(lines: OcrLine[], orientation: TextOrientation): OcrBlock[] {
   if (lines.length === 0) return [];
-
-  const uf = new UnionFind(lines.length);
+  const parent = Int32Array.from({ length: lines.length }, (_, i) => i);
+  const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x]!)));
   const matcher = orientation === 'vertical' ? shouldGroupVertical : shouldGroupHorizontal;
 
   for (let i = 0; i < lines.length; i++) {
     for (let j = i + 1; j < lines.length; j++) {
       if (matcher(lines[i]!, lines[j]!)) {
-        uf.union(i, j);
+        const ra = find(i), rb = find(j);
+        if (ra !== rb) parent[rb] = ra;
       }
     }
   }
 
   const groups = new Map<number, OcrLine[]>();
   for (let i = 0; i < lines.length; i++) {
-    const root = uf.find(i);
-    let group = groups.get(root);
-    if (!group) {
-      group = [];
-      groups.set(root, group);
-    }
+    const root = find(i);
+    const group = groups.get(root) ?? [];
     group.push(lines[i]!);
+    groups.set(root, group);
   }
 
-  const blocks: OcrBlock[] = [];
-  for (const group of groups.values()) {
-    const sortedLines =
-      orientation === 'vertical' ? sortVerticalLines(group) : sortHorizontalLines(group);
-    blocks.push({
-      orientation,
-      bbox: unionBbox(sortedLines.map((l) => l.bbox)),
-      lines: sortedLines,
-    });
-  }
-  return blocks;
+  return Array.from(groups.values(), (group) => {
+    const sorted = orientation === 'vertical' ? sortVerticalLines(group) : sortHorizontalLines(group);
+    return { orientation, bbox: unionBbox(sorted.map((l) => l.bbox)), lines: sorted };
+  });
 }
 
 function sortBlocksIntoReadingOrder(blocks: OcrBlock[]): OcrBlock[] {
   if (blocks.length <= 1) return blocks.slice();
-
-  // Partition blocks into vertical bands (blocks whose Y ranges overlap significantly)
-  // so multi-column blocks in the same horizontal band are sorted left-to-right
-  // (or right-to-left if the band consists purely of vertical CJK blocks).
-  const byTop = blocks.slice().sort((a, b) => a.bbox.y - b.bbox.y);
-
-  interface Band {
-    minY: number;
-    maxY: number;
-    blocks: OcrBlock[];
-  }
-
-  const bands: Band[] = [];
-  for (const block of byTop) {
-    const bTop = block.bbox.y;
-    const bBot = block.bbox.y + block.bbox.height;
-    const lastBand = bands[bands.length - 1];
-    if (!lastBand) {
-      bands.push({ minY: bTop, maxY: bBot, blocks: [block] });
-      continue;
-    }
-
-    const overlap = intervalOverlap(lastBand.minY, lastBand.maxY, bTop, bBot);
-    const minSpan = Math.max(Math.min(lastBand.maxY - lastBand.minY, block.bbox.height), 1);
-    if (overlap > 0.25 * minSpan) {
-      lastBand.blocks.push(block);
-      if (bTop < lastBand.minY) lastBand.minY = bTop;
-      if (bBot > lastBand.maxY) lastBand.maxY = bBot;
+  const bands: Array<{ minY: number; maxY: number; blocks: OcrBlock[] }> = [];
+  for (const block of blocks.slice().sort((a, b) => a.bbox.y - b.bbox.y)) {
+    const top = block.bbox.y, bot = top + block.bbox.height;
+    const last = bands[bands.length - 1];
+    if (last && overlap(last.minY, last.maxY, top, bot) > 0.25 * Math.max(Math.min(last.maxY - last.minY, block.bbox.height), 1)) {
+      last.blocks.push(block);
+      last.minY = Math.min(last.minY, top);
+      last.maxY = Math.max(last.maxY, bot);
     } else {
-      bands.push({ minY: bTop, maxY: bBot, blocks: [block] });
+      bands.push({ minY: top, maxY: bot, blocks: [block] });
     }
   }
-
-  const ordered: OcrBlock[] = [];
-  for (const band of bands) {
-    const allVertical = band.blocks.every((b) => b.orientation === 'vertical');
-    if (allVertical) {
-      band.blocks.sort((a, b) => b.bbox.x + b.bbox.width / 2 - (a.bbox.x + a.bbox.width / 2));
-    } else {
-      band.blocks.sort((a, b) => a.bbox.x - b.bbox.x);
-    }
-    ordered.push(...band.blocks);
-  }
-
-  return ordered;
+  return bands.flatMap((band) =>
+    band.blocks.every((b) => b.orientation === 'vertical')
+      ? band.blocks.sort((a, b) => b.bbox.x + b.bbox.width / 2 - (a.bbox.x + a.bbox.width / 2))
+      : band.blocks.sort((a, b) => a.bbox.x - b.bbox.x),
+  );
 }
 
-/**
- * Groups detected/recognized OCR lines into layout blocks (separating
- * multi-column horizontal regions and vertical CJK columns) and sorts blocks
- * and lines into natural reading order:
- * - Horizontal blocks: top-to-bottom, left-to-right.
- * - Vertical CJK blocks: right-to-left columns, top-to-bottom within each column.
- */
 export function buildLayoutAndReadingOrder(lines: OcrLine[]): LayoutResult {
-  if (lines.length === 0) {
-    return { blocks: [], lines: [] };
-  }
-
-  const horizontalLines: OcrLine[] = [];
-  const verticalLines: OcrLine[] = [];
-
-  for (const line of lines) {
-    if (line.orientation === 'vertical') {
-      verticalLines.push(line);
-    } else {
-      horizontalLines.push(line);
-    }
-  }
-
-  const horizontalBlocks = buildBlocksForOrientation(horizontalLines, 'horizontal');
-  const verticalBlocks = buildBlocksForOrientation(verticalLines, 'vertical');
-
-  const orderedBlocks = sortBlocksIntoReadingOrder([...horizontalBlocks, ...verticalBlocks]);
-  const orderedLines = orderedBlocks.flatMap((block) => block.lines);
-
-  return {
-    blocks: orderedBlocks,
-    lines: orderedLines,
-  };
+  if (lines.length === 0) return { blocks: [], lines: [] };
+  const hBlocks = buildBlocksForOrientation(lines.filter((l) => l.orientation !== 'vertical'), 'horizontal');
+  const vBlocks = buildBlocksForOrientation(lines.filter((l) => l.orientation === 'vertical'), 'vertical');
+  const blocks = sortBlocksIntoReadingOrder([...hBlocks, ...vBlocks]);
+  return { blocks, lines: blocks.flatMap((b) => b.lines) };
 }

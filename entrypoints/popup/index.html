@@ -1,13 +1,11 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LensText</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
-
 <body>
   <main class="popup">
     <header class="header">
@@ -20,13 +18,10 @@
           <p id="popup-subtitle" class="subtitle">On-device OCR</p>
         </div>
       </div>
-
       <div class="header-lang">
         <svg class="lang-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.35" />
-          <path
-            d="M2.2 8H13.8M8 2C9.7 3.8 10.5 5.8 10.5 8C10.5 10.2 9.7 12.2 8 14C6.3 12.2 5.5 10.2 5.5 8C5.5 5.8 6.3 3.8 8 2Z"
-            stroke="currentColor" stroke-width="1.25" />
+          <path d="M2.2 8H13.8M8 2C9.7 3.8 10.5 5.8 10.5 8C10.5 10.2 9.7 12.2 8 14C6.3 12.2 5.5 10.2 5.5 8C5.5 5.8 6.3 3.8 8 2Z" stroke="currentColor" stroke-width="1.25" />
         </svg>
         <select id="ui-language-select" class="lang-select" aria-label="Language"></select>
       </div>
@@ -47,10 +42,7 @@
       <button type="button" id="capture-region-btn" class="btn-capture-region" aria-label="Capture Region">
         <span class="capture-btn-content">
           <svg class="capture-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M2.5 5.5V3.5C2.5 2.95 2.95 2.5 3.5 2.5H5.5M10.5 2.5H12.5C13.05 2.5 13.5 2.95 13.5 3.5V5.5M13.5 10.5V12.5C13.5 13.05 13.05 13.5 12.5 13.5H10.5M5.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V10.5"
-              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-            <path d="M5.75 8H10.25M8 5.75V10.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M2.5 5.5V3.5C2.5 2.95 2.95 2.5 3.5 2.5H5.5M10.5 2.5H12.5C13.05 2.5 13.5 2.95 13.5 3.5V5.5M13.5 10.5V12.5C13.5 13.05 13.05 13.5 12.5 13.5H10.5M5.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V10.5M5.75 8H10.25M8 5.75V10.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
           <span id="capture-btn-label" class="capture-btn-label">Capture Region</span>
         </span>
@@ -62,7 +54,6 @@
           <h2 id="pack-heading" class="section-title">Language packs</h2>
           <span id="korean-meta" class="section-meta">3 scripts offline</span>
         </div>
-
         <div class="pack-list">
           <div class="pack-row">
             <div class="pack-info">
@@ -71,44 +62,32 @@
             </div>
             <span class="pack-pill pack-pill-active">
               <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
-                  stroke-linejoin="round" />
+                <path d="M3.5 8.5L6.5 11.5L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
               <span id="pack-active-label">Active</span>
             </span>
           </div>
-
           <div class="pack-row pack-row-korean">
             <div class="pack-row-top">
               <div class="pack-info">
                 <div id="pack-korean-name" class="pack-name">Korean</div>
                 <div id="korean-size" class="pack-sub">13.4 MB · Auto-detected</div>
               </div>
-
               <div id="korean-install-row" class="pack-action">
                 <button type="button" id="install-korean-btn" class="btn-install">
                   <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M8 2.75V10.25M8 10.25L5 7.25M8 10.25L11 7.25M3 12.75H13" stroke="currentColor"
-                      stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M8 2.75V10.25M8 10.25L5 7.25M8 10.25L11 7.25M3 12.75H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                   <span id="install-korean-label">Install</span>
                 </button>
               </div>
-
               <div id="korean-installed-block" class="pack-action" hidden>
-                <button type="button" id="remove-korean-btn" class="btn-remove">
-                  Remove
-                </button>
+                <button type="button" id="remove-korean-btn" class="btn-remove">Remove</button>
               </div>
             </div>
-
             <div id="korean-progress" class="progress-block" hidden>
-              <div class="progress-header">
-                <span id="korean-progress-text" class="progress-text">Downloading Korean OCR…</span>
-              </div>
-              <div class="progress-track" aria-hidden="true">
-                <div id="korean-progress-fill" class="progress-fill"></div>
-              </div>
+              <div class="progress-header"><span id="korean-progress-text" class="progress-text">Downloading Korean OCR…</span></div>
+              <div class="progress-track" aria-hidden="true"><div id="korean-progress-fill" class="progress-fill"></div></div>
             </div>
           </div>
         </div>
@@ -126,20 +105,12 @@
     <footer class="footer">
       <div class="footer-tip-row">
         <svg class="footer-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path
-            d="M2.5 5.5V3.5C2.5 2.95 2.95 2.5 3.5 2.5H5.5M10.5 2.5H12.5C13.05 2.5 13.5 2.95 13.5 3.5V5.5M13.5 10.5V12.5C13.5 13.05 13.05 13.5 12.5 13.5H10.5M5.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V10.5"
-            stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
-          <path d="M6 6.25H10M8 6.25V10.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
+          <path d="M2.5 5.5V3.5C2.5 2.95 2.95 2.5 3.5 2.5H5.5M10.5 2.5H12.5C13.05 2.5 13.5 2.95 13.5 3.5V5.5M13.5 10.5V12.5C13.5 13.05 13.05 13.5 12.5 13.5H10.5M5.5 13.5H3.5C2.95 13.5 2.5 13.05 2.5 12.5V10.5M6 6.25H10M8 6.25V10.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" />
         </svg>
-        <p id="popup-tip" class="tip">
-          Right-click any image or video, or use <strong>Capture Region</strong> (<span
-            class="tip-shortcut">Ctrl+Shift+S</span> / <span class="tip-shortcut">Cmd+Shift+S</span>).
-        </p>
+        <p id="popup-tip" class="tip">Right-click any image or video, or use <strong>Capture Region</strong> (<span class="tip-shortcut">Ctrl+Shift+S</span> / <span class="tip-shortcut">Cmd+Shift+S</span>).</p>
       </div>
     </footer>
   </main>
-
   <script type="module" src="./main.ts"></script>
 </body>
-
 </html>

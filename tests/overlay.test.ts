@@ -448,6 +448,11 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
     expect(OVERLAY_STYLES).toContain('bottom: auto !important');
   });
 
+  it('keeps ::selection separate from vendor pseudo-elements so Chrome does not drop the rule', () => {
+    expect(OVERLAY_STYLES).toMatch(/\.lenstext-line::selection\s*\{/);
+    expect(OVERLAY_STYLES).not.toMatch(/::selection\s*,.*::-moz-selection/);
+  });
+
   it('marks element vs roi mode on the overlay root and styles persistent ROI selection box frame', () => {
     const img = document.createElement('img');
     Object.defineProperty(img, 'naturalWidth', { value: 300, configurable: true });
