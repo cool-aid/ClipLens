@@ -1,5 +1,5 @@
 {
-  "extDescription": { "message": "Слой с выделяемым текстом по запросу для изображений на страницах, видео на паузе и областей экрана. OCR (WebGPU/WASM) работает на устройстве." },
+  "extDescription": { "message": "Выделяемый текст по запросу для изображений, видео на паузе и областей экрана. OCR (WebGPU/WASM) работает на устройстве." },
   "commandCaptureRegion": { "message": "Захватить область экрана с помощью LensText" },
   "contextMenuSelectText": { "message": "Выделить текст с помощью LensText" },
   "popupSubtitle": { "message": "OCR на устройстве" },

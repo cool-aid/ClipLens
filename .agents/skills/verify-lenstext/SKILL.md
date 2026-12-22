@@ -7,7 +7,7 @@ description: "Verify the LensText Chrome MV3 extension end to end in an isolated
 
 LensText is a Chrome Manifest V3 extension built with WXT and vanilla TypeScript (`.output/chrome-mv3/`). Its primary user surfaces are:
 
-1. **Extension Popup** (`chrome-extension://<id>/popup.html`) — engine status (`Idle`/`Loading`/`Ready`/`Error`), resolved backend (`WebGPU`/`WASM`), Korean OCR pack install/remove controls, and (per [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)) the **Capture Region** button.
+1. **Extension Popup** (`chrome-extension://<id>/popup.html`) — engine backend (`Standby` → `WebGPU`/`WASM`), recognition pack, Korean OCR pack install/remove controls, and (per [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)) the **Capture Region** button.
 2. **Light-DOM OCR Overlay** (`#lenstext-overlay-root` on any webpage or inside `document.fullscreenElement`) — transparent reading-order `.lenstext-line` spans for native `window.getSelection()` drag-selection, Close (`×`) button, **Select All** button, and loading/empty/error status notices.
 3. **ROI Marquee Capture Scrim** (`#lenstext-marquee-root`) — full-viewport crosshair selection scrim triggered by `Ctrl+Shift+S` (`Command+Shift+S` on macOS) or the popup **Capture Region** button.
 4. **Background Service Worker & Offscreen OCR Engine** (`background.js`, `offscreen.html`) — context menu (`Select Text with LensText`), `chrome.commands` handler, `chrome.tabs.captureVisibleTab` Path B / ROI cropping, and on-device `onnxruntime-web` PP-OCRv4/v5 inference.

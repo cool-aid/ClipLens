@@ -5,7 +5,7 @@ Adds a non-selectable **Select All** chrome button alongside Close (`×`) on rea
 ## Sub-features
 
 - `select-all-visibility`: **Select All** button is hidden during `loading`, `empty`, and `error` states, and visible when `data-lenstext-state="ready"` with `lineCount >= 1`.
-- `select-all-reading-order`: Clicking **Select All** selects all `.lenstext-line` text nodes in reading order without including button labels (`×` or `Select all`).
+- `select-all-reading-order`: Clicking **Select All** selects all `.lenstext-line` text nodes in reading order without including button labels (`×` or `Select All`).
 - `select-all-transmatrix-interop`: With TransMatrix loaded side-by-side (`--with-transmatrix`), clicking **Select All** triggers TransMatrix's floating trigger via `selectionchange` without dismissing LensText.
 
 ## How to get to it (user POV)
@@ -28,11 +28,10 @@ Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"`. For T
   $CTRL snapshot --target fixture --out "$EVIDENCE/select-all-and-interop/selected-all.json" --run-id "$RUN_ID"
   $CTRL screenshot --target fixture --out "$EVIDENCE/select-all-and-interop/selected-all.png" --run-id "$RUN_ID"
   ```
-  Observable result: `selection.isCollapsed` is `false`, `selection.text` contains both `"LENSTEXT VERIFY"` and `"HELLO WORLD"`, and contains neither `"×"` nor `"Select all"`.
+  Observable result: `selection.isCollapsed` is `false`, `selection.text` contains both `"LENSTEXT VERIFY"` and `"HELLO WORLD"`, and contains neither `"×"` nor `"Select All"` (the visible label is `Select All`; `Select all` is only its `aria-label`, which is what `--name` matches).
 
-- When launched with `--with-transmatrix`, confirm `transMatrixPresent: true` in the snapshot and that TransMatrix's floating trigger appears while `overlay.state` remains `"ready"`.
+- When launched with `--with-transmatrix`, confirm `transMatrixPresent: true` in the snapshot (it only checks that `<transmatrix-ui>` is mounted, not its shadow DOM) and confirm from the screenshot that TransMatrix's floating trigger appears while `overlay.state` remains `"ready"`.
 
 ## Gotchas
 
 - Clicking **Select All** must not collapse selection on `mousedown`; if `selection.isCollapsed` is `true` after clicking, check that the button calls `event.preventDefault()` and `event.stopPropagation()` on `mousedown`.
-- This feature is specified in `docs/spec-roi-video-select-all.md`; until implemented, clicking `--role button --name "Select all"` will fail with element-not-found.

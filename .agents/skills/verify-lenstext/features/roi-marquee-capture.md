@@ -49,7 +49,17 @@ Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"` and `$
   ```
   Observable result: `marqueePresent` is `false`, `overlay.state` is `"ready"`, and `overlay.lines` contain `"ROI CAPTURE TARGET"` and `"CANVAS REGION 2026"`.
 
+- Verify `roi-fixed-persist` and dismissal:
+  ```bash
+  $CTRL click --target fixture --selector "#outside-area" --run-id "$RUN_ID"
+  $CTRL snapshot --target fixture --run-id "$RUN_ID"
+  $CTRL press --target fixture --key Escape --run-id "$RUN_ID"
+  $CTRL wait-for --target fixture --absent "#lenstext-overlay-root" --run-id "$RUN_ID"
+  ```
+  Observable result: `overlay.state` stays `"ready"` after the outside click and the overlay is removed on `Escape`.
+
 ## Gotchas
 
 - `chrome.commands` shortcuts (`Ctrl+Shift+S` / `Command+Shift+S`) are handled by Chromium's browser-level accelerator layer; headless CDP `Input.dispatchKeyEvent` may not trigger browser-level extension commands on every OS. If `trigger-command` does not fire `chrome.commands.onCommand` in headless mode, re-run with `--headed` or test the popup **Capture Region** entry point and report the headless command precondition explicitly.
-- This feature is specified in `docs/spec-roi-video-select-all.md`; until implemented, `#lenstext-marquee-root` will not mount.
+- The popup **Capture Region** route mounts the marquee but cannot complete capture when driven over CDP (no `activeTab` grant); only the hotkey route (`trigger-command`) proves the full capture. The ROI overlay also dismisses on relevant page scroll, `popstate`/`hashchange`, and `fullscreenchange`, and the marquee also cancels on right-click and `fullscreenchange`.
+- `trigger-command` works headless on macOS (`Command+Shift+S`).

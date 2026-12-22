@@ -1,6 +1,6 @@
 # Image OCR overlay
 
-Triggers on-device OCR on a webpage `<img>` element and mounts a transparent, selectable light-DOM text layer directly over the image pixels, preserving selection on outside clicks and cleanly replacing or dismissing on demand.
+Triggers on-device OCR on a webpage `<img>` element and mounts a transparent, selectable light-DOM text layer directly over the image pixels, keeping the overlay mounted on outside clicks (the browser still collapses the text selection) and cleanly replacing or dismissing on demand.
 
 ## Sub-features
 

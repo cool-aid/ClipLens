@@ -1,5 +1,5 @@
 {
-  "extDescription": { "message": "Livello di testo su richiesta per immagini web, video in pausa e aree dello schermo, con OCR WebGPU/WASM interamente sul dispositivo." },
+  "extDescription": { "message": "Livello di testo per immagini web, video in pausa e aree dello schermo, con OCR WebGPU/WASM sul dispositivo." },
   "commandCaptureRegion": { "message": "Cattura un’area dello schermo con LensText" },
   "contextMenuSelectText": { "message": "Seleziona testo con LensText" },
   "popupSubtitle": { "message": "OCR sul dispositivo" },

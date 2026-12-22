@@ -1,5 +1,5 @@
 {
-  "extDescription": { "message": "Capa de texto en vivo bajo demanda para imágenes web, vídeos en pausa y regiones de pantalla, con OCR WebGPU/WASM 100 % en tu dispositivo." },
+  "extDescription": { "message": "Capa de texto en vivo para imágenes web, vídeos en pausa y regiones de pantalla, con OCR WebGPU/WASM en tu dispositivo." },
   "commandCaptureRegion": { "message": "Capturar una región de la pantalla con LensText" },
   "contextMenuSelectText": { "message": "Seleccionar texto con LensText" },
   "popupSubtitle": { "message": "OCR en el dispositivo" },

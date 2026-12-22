@@ -5,8 +5,8 @@ Extends element-bound right-click OCR to `<video>` elements: automatically pause
 ## Sub-features
 
 - `video-auto-pause-ocr`: Triggering element-bound OCR on playing `#fixture-video` automatically pauses it (`video.paused === true`) and mounts `#lenstext-overlay-root[data-lenstext-state="ready"]` recognizing `"PAUSED VIDEO FRAME"` and `"LINE TWO OCR TEST"`.
-- `video-play-auto-dismiss`: Calling `play` (or firing `seeking`) on `#fixture-video` immediately removes `#lenstext-overlay-root`.
-- `video-fullscreen-top-layer`: Entering fullscreen on `#fixture-video` and triggering OCR mounts `#lenstext-overlay-root` inside `document.fullscreenElement` (`parentId === "fixture-video"` or fullscreen container) so it renders above the video in the browser top layer.
+- `video-play-auto-dismiss`: Calling `play` (or firing `seeking` or `emptied`) on `#fixture-video` immediately removes `#lenstext-overlay-root`.
+- `video-fullscreen-top-layer`: Entering fullscreen on `#fixture-video` and triggering OCR mounts `#lenstext-overlay-root` in the top layer: for a replaced element such as `<video>` it stays under `document.body` and is promoted with `popover="manual"`; for a non-replaced fullscreen container (a wrapper `<div>`) it mounts inside `document.fullscreenElement`.
 - `video-drm-notice`: When a cross-origin video has `video.mediaKeys` (EME/DRM) and canvas readback is tainted, LensText surfaces a clear DRM notice rather than `"No text detected"`.
 
 ## How to get to it (user POV)
@@ -44,10 +44,10 @@ Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"` and `$
   $CTRL snapshot --target fixture --out "$EVIDENCE/paused-video-ocr/fullscreen-ready.json" --run-id "$RUN_ID"
   $CTRL video --action exit-fullscreen --selector "#fixture-video" --run-id "$RUN_ID"
   ```
-  Observable result: `fullscreenElementId` is `"fixture-video"` and `overlay.parentId` is inside the fullscreen container (not `BODY`).
+  Observable result: `fullscreenElementId` is `"fixture-video"` and `overlay.state` is `"ready"`, and `overlay.parentId` is `"BODY"` (top-layer popover, not a child of `<video>`).
 
 ## Gotchas
 
 - `Element.requestFullscreen()` requires a user activation gesture in Chromium; if headless mode rejects programmatic `requestFullscreen()`, run with `--headed` or trigger fullscreen via a real click and report the unmet gesture precondition explicitly.
 - EME/DRM (`video.mediaKeys`) cannot be simulated with a real Widevine CDM in headless `Google Chrome for Testing`; verify DRM notice handling in Vitest unit tests (`tests/lifecycle.test.ts` / acquisition tests) and report real-CDM E2E as skipped.
-- This feature is specified in `docs/spec-roi-video-select-all.md`; until implemented, `trigger-element --selector "#fixture-video"` will not mount an overlay.
+- Fullscreen was proven headless (`fullscreenElementId` becomes `"fixture-video"`), so `--headed` is not required on macOS; `snapshot` does not report the `popover` attribute, so the top layer itself is confirmed by `parentId === "BODY"` plus the screenshot.
