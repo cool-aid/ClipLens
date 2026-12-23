@@ -12,12 +12,18 @@ https://github.com/user-attachments/assets/6723d098-83db-4743-961b-719a137f8d00
 
 
 
-## Install (Stable Releases)
+## Install
+
+### Chrome Web Store (Recommended)
+
+Install directly from the [Chrome Web Store](https://chromewebstore.google.com/detail/lenstext/eainlaeccbdcdpnblbopmchflbmpmejh) (works on Google Chrome and Microsoft Edge).
+
+### GitHub Releases (Manual)
 
 For ready-to-use builds, download the latest stable version from [GitHub Releases](https://github.com/cool-aid/LensText/releases):
 
 1. Download the `LensText-v*.zip` asset from the latest release and unzip it.
-2. Open `chrome://extensions` in Chrome and enable **Developer mode**.
+2. Open `chrome://extensions` (Chrome) or `edge://extensions` (Edge) and enable **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder (which contains `manifest.json`).
 
 ## Features
@@ -34,7 +40,7 @@ For ready-to-use builds, download the latest stable version from [GitHub Release
 ### Prerequisites
 
 - Node.js 20+ and npm
-- Google Chrome (or Chromium) with Manifest V3 support
+- Google Chrome, Microsoft Edge (or other Chromium-based browsers) with Manifest V3 support
 
 ### 1. Install dependencies
 

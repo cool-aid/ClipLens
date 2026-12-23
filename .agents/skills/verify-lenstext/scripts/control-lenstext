@@ -545,7 +545,9 @@ async function cmdTriggerElement() {
     workerCdp = new CdpClient(worker.target.webSocketDebuggerUrl);
     await workerCdp.connect();
 
-    // Ensure on-demand overlay-runtime.js is injected before dispatching contextmenu
+    // Ensure on-demand overlay-runtime.js is injected before dispatching contextmenu.
+    // Because LensText uses activeTab (no <all_urls> host permission), grant activeTab
+    // via the real capture-region keyboard shortcut if the runtime is not yet loaded.
     const tabId = await workerCdp.eval(`(async () => {
       let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
       let tab = tabs[0];
@@ -554,9 +556,56 @@ async function cmdTriggerElement() {
         tab = tabs[0];
       }
       if (!tab || tab.id === undefined) throw new Error('Active fixture tab not found');
-      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['overlay-runtime.js'] });
       return tab.id;
     })()`);
+
+    const hasRuntime = await workerCdp.eval(`(async () => {
+      try {
+        await chrome.tabs.sendMessage(${JSON.stringify(tabId)}, { type: 'LENSTEXT_PING' });
+        return true;
+      } catch {
+        return false;
+      }
+    })()`);
+
+    if (!hasRuntime) {
+      const isMac = process.platform === 'darwin';
+      const modifiers = (isMac ? 4 : 2) | 8;
+      await cdp.send('Input.dispatchKeyEvent', {
+        type: 'rawKeyDown',
+        modifiers,
+        key: 'S',
+        code: 'KeyS',
+        windowsVirtualKeyCode: 83,
+        nativeVirtualKeyCode: 83,
+      });
+      await cdp.send('Input.dispatchKeyEvent', {
+        type: 'keyUp',
+        modifiers,
+        key: 'S',
+        code: 'KeyS',
+        windowsVirtualKeyCode: 83,
+        nativeVirtualKeyCode: 83,
+      });
+      const deadline = Date.now() + 5000;
+      let mounted = false;
+      while (Date.now() < deadline) {
+        mounted = await cdp.eval(`Boolean(document.getElementById('lenstext-marquee-root'))`);
+        if (mounted) break;
+        await sleep(100);
+      }
+      if (!mounted) {
+        throw new Error('Could not inject overlay-runtime.js via capture-region command');
+      }
+      await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      const dismissDeadline = Date.now() + 3000;
+      while (Date.now() < dismissDeadline) {
+        const stillThere = await cdp.eval(`Boolean(document.getElementById('lenstext-marquee-root'))`);
+        if (!stillThere) break;
+        await sleep(80);
+      }
+    }
 
     const targetInfo = await cdp.eval(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)});
