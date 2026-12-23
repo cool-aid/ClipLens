@@ -306,5 +306,181 @@
   "errPackSyncFailed": {
     "message": "Failed to sync OCR language packs",
     "description": "Fallback error when reloading language packs fails."
+  },
+  "packsMetaAuto": {
+    "message": "$COUNT$ scripts · Auto",
+    "description": "Section meta when one or more optional packs are installed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "recognitionAutoScripts": {
+    "message": "Auto ($COUNT$ scripts)",
+    "description": "Recognition mode when optional packs are installed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "recognitionAutoPack": {
+    "message": "Auto · $PACK$",
+    "description": "Recognition mode after the last scan used an optional pack.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Korean"
+      }
+    }
+  },
+  "packLatinName": {
+    "message": "European (Latin)",
+    "description": "Name of the optional Latin-script OCR pack."
+  },
+  "packLatinDesc": {
+    "message": "FR, DE, ES, IT, PT, PL…",
+    "description": "Short language list for the Latin OCR pack."
+  },
+  "packEslavName": {
+    "message": "Cyrillic",
+    "description": "Name of the optional Cyrillic OCR pack."
+  },
+  "packEslavDesc": {
+    "message": "RU, UK, BG, BE",
+    "description": "Short language list for the Cyrillic OCR pack."
+  },
+  "packArabicName": {
+    "message": "Arabic",
+    "description": "Name of the optional Arabic OCR pack."
+  },
+  "packArabicDesc": {
+    "message": "AR, FA, UR",
+    "description": "Short language list for the Arabic OCR pack."
+  },
+  "packThaiName": {
+    "message": "Thai",
+    "description": "Name of the optional Thai OCR pack."
+  },
+  "packGreekName": {
+    "message": "Greek",
+    "description": "Name of the optional Greek OCR pack."
+  },
+  "packSizeAuto": {
+    "message": "$SIZE$ · Auto-detected",
+    "description": "Subtitle of a not-yet-installed optional pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      }
+    }
+  },
+  "packSizeDetail": {
+    "message": "$SIZE$ · $DETAIL$",
+    "description": "Subtitle of a not-yet-installed pack with language summary.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      },
+      "detail": {
+        "content": "$2",
+        "example": "RU, UK, BG, BE"
+      }
+    }
+  },
+  "packSizeInstalled": {
+    "message": "$SIZE$ · Installed",
+    "description": "Subtitle of an installed optional pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      }
+    }
+  },
+  "downloadingPack": {
+    "message": "Downloading $PACK$ OCR…",
+    "description": "Progress text while an optional OCR model downloads.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "downloadingPackProgress": {
+    "message": "Downloading $PACK$ OCR… $PERCENT$% ($SIZE$)",
+    "description": "Progress text with percentage and downloaded size.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      },
+      "percent": {
+        "content": "$2",
+        "example": "45"
+      },
+      "size": {
+        "content": "$3",
+        "example": "3.4 MB"
+      }
+    }
+  },
+  "downloadingPackSized": {
+    "message": "Downloading $PACK$ OCR… ($SIZE$)",
+    "description": "Progress text with downloaded size only.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      },
+      "size": {
+        "content": "$2",
+        "example": "3.4 MB"
+      }
+    }
+  },
+  "downloadingPackDict": {
+    "message": "Downloading $PACK$ dictionary…",
+    "description": "Progress text while an optional dictionary downloads.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "errPopupInstallPackFailed": {
+    "message": "Failed to install $PACK$ OCR model",
+    "description": "Fallback error when installing a language pack fails.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "errPopupRemovePackFailed": {
+    "message": "Failed to remove $PACK$ OCR model",
+    "description": "Fallback error when removing a language pack fails.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "packHindiName": {
+    "message": "Devanagari",
+    "description": "Name of the optional Devanagari OCR pack."
+  },
+  "packHindiDesc": {
+    "message": "HI, MR, NE, SA",
+    "description": "Short language list for the Devanagari OCR pack."
   }
 }

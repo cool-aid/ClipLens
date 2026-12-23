@@ -1,92 +1,421 @@
 {
-  "extDescription": { "message": "按需为网页图片、暂停的视频和屏幕区域叠加可选取的文字层，OCR 完全在本机通过 WebGPU/WASM 运行。" },
-  "commandCaptureRegion": { "message": "使用 LensText 截取屏幕区域" },
-  "contextMenuSelectText": { "message": "使用 LensText 选取文字" },
-  "popupSubtitle": { "message": "本地 OCR" },
-  "statusIdle": { "message": "空闲" },
-  "statusLoading": { "message": "加载中" },
-  "statusReady": { "message": "就绪" },
-  "statusError": { "message": "错误" },
-  "telemetryAriaLabel": { "message": "引擎状态" },
-  "telemetryEngine": { "message": "引擎" },
-  "telemetryRecognition": { "message": "识别" },
-  "backendStandby": { "message": "待机" },
-  "captureRegion": { "message": "截取区域" },
-  "packsHeading": { "message": "语言包" },
-  "packsMetaOffline": { "message": "3 种文字，离线可用" },
-  "packsMetaInstalled": { "message": "4 种文字 · 自动" },
-  "packBundledName": { "message": "英语、中文和日语" },
-  "packBundledSub": { "message": "内置" },
-  "packActive": { "message": "已启用" },
-  "packKoreanName": { "message": "韩语" },
+  "extDescription": {
+    "message": "按需为网页图片、暂停的视频和屏幕区域叠加可选取的文字层，OCR 完全在本机通过 WebGPU/WASM 运行。"
+  },
+  "commandCaptureRegion": {
+    "message": "使用 LensText 截取屏幕区域"
+  },
+  "contextMenuSelectText": {
+    "message": "使用 LensText 选取文字"
+  },
+  "popupSubtitle": {
+    "message": "本地 OCR"
+  },
+  "statusIdle": {
+    "message": "空闲"
+  },
+  "statusLoading": {
+    "message": "加载中"
+  },
+  "statusReady": {
+    "message": "就绪"
+  },
+  "statusError": {
+    "message": "错误"
+  },
+  "telemetryAriaLabel": {
+    "message": "引擎状态"
+  },
+  "telemetryEngine": {
+    "message": "引擎"
+  },
+  "telemetryRecognition": {
+    "message": "识别"
+  },
+  "backendStandby": {
+    "message": "待机"
+  },
+  "captureRegion": {
+    "message": "截取区域"
+  },
+  "packsHeading": {
+    "message": "语言包"
+  },
+  "packsMetaOffline": {
+    "message": "3 种文字，离线可用"
+  },
+  "packsMetaInstalled": {
+    "message": "4 种文字 · 自动"
+  },
+  "packBundledName": {
+    "message": "英语、中文和日语"
+  },
+  "packBundledSub": {
+    "message": "内置"
+  },
+  "packActive": {
+    "message": "已启用"
+  },
+  "packKoreanName": {
+    "message": "韩语"
+  },
   "packKoreanSizeAuto": {
     "message": "$SIZE$ · 自动检测",
-    "placeholders": { "size": { "content": "$1", "example": "13.4 MB" } }
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "13.4 MB"
+      }
+    }
   },
   "packKoreanSizeInstalled": {
     "message": "$SIZE$ · 已安装",
-    "placeholders": { "size": { "content": "$1", "example": "13.4 MB" } }
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "13.4 MB"
+      }
+    }
   },
   "sizeMegabytes": {
     "message": "$VALUE$ MB",
-    "placeholders": { "value": { "content": "$1", "example": "13.4" } }
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "13.4"
+      }
+    }
   },
-  "packInstall": { "message": "安装" },
-  "packRemove": { "message": "移除" },
-  "downloadingKorean": { "message": "正在下载韩语 OCR…" },
+  "packInstall": {
+    "message": "安装"
+  },
+  "packRemove": {
+    "message": "移除"
+  },
+  "downloadingKorean": {
+    "message": "正在下载韩语 OCR…"
+  },
   "downloadingKoreanProgress": {
     "message": "正在下载韩语 OCR… $PERCENT$%（$SIZE$）",
     "placeholders": {
-      "percent": { "content": "$1", "example": "45" },
-      "size": { "content": "$2", "example": "6.1 MB" }
+      "percent": {
+        "content": "$1",
+        "example": "45"
+      },
+      "size": {
+        "content": "$2",
+        "example": "6.1 MB"
+      }
     }
   },
   "downloadingKoreanSized": {
     "message": "正在下载韩语 OCR…（$SIZE$）",
-    "placeholders": { "size": { "content": "$1", "example": "6.1 MB" } }
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "6.1 MB"
+      }
+    }
   },
-  "downloadingKoreanDict": { "message": "正在下载韩语词典…" },
-  "savingModelOffline": { "message": "正在保存离线模型…" },
-  "recognitionDefault": { "message": "英 · 中 · 日" },
-  "recognitionAutoFourScripts": { "message": "自动（4 种文字）" },
-  "recognitionAutoKorean": { "message": "自动 · 韩语" },
-  "recognitionAutoDefault": { "message": "自动 · 英 / 中 / 日" },
+  "downloadingKoreanDict": {
+    "message": "正在下载韩语词典…"
+  },
+  "savingModelOffline": {
+    "message": "正在保存离线模型…"
+  },
+  "recognitionDefault": {
+    "message": "英 · 中 · 日"
+  },
+  "recognitionAutoFourScripts": {
+    "message": "自动（4 种文字）"
+  },
+  "recognitionAutoKorean": {
+    "message": "自动 · 韩语"
+  },
+  "recognitionAutoDefault": {
+    "message": "自动 · 英 / 中 / 日"
+  },
   "popupTip": {
     "message": "右键单击任意图片或视频，或使用$CAPTURE$（$WIN$ / $MAC$）。",
     "placeholders": {
-      "capture": { "content": "$1", "example": "截取区域" },
-      "win": { "content": "$2", "example": "Ctrl+Shift+S" },
-      "mac": { "content": "$3", "example": "Cmd+Shift+S" }
+      "capture": {
+        "content": "$1",
+        "example": "截取区域"
+      },
+      "win": {
+        "content": "$2",
+        "example": "Ctrl+Shift+S"
+      },
+      "mac": {
+        "content": "$3",
+        "example": "Cmd+Shift+S"
+      }
     }
   },
-  "uiLanguageLabel": { "message": "语言" },
-  "uiLanguageAuto": { "message": "自动（跟随浏览器）" },
-  "errPopupDownloadDeclined": { "message": "已拒绝 HuggingFace 的下载权限。" },
-  "errPopupInstallFailed": { "message": "安装韩语 OCR 模型失败" },
-  "errPopupRemoveFailed": { "message": "移除韩语 OCR 模型失败" },
-  "errPopupBackgroundUnreachable": { "message": "无法连接后台服务" },
-  "overlayAnalyzingImage": { "message": "正在分析图片…" },
-  "overlayAnalyzingVideo": { "message": "正在分析视频帧…" },
-  "overlayAnalyzingRegion": { "message": "正在分析区域…" },
-  "overlaySelectAll": { "message": "全选" },
-  "overlaySelectAllAria": { "message": "全选" },
-  "overlaySelectAllTitle": { "message": "选择全部文字" },
-  "overlayCloseAria": { "message": "关闭 LensText 叠加层" },
-  "overlayCloseTitle": { "message": "关闭（Esc）" },
-  "overlayNoText": { "message": "未检测到文字" },
-  "marqueeHint": { "message": "拖动以框选区域 · 按 Esc 取消" },
-  "errVideoNotReady": { "message": "视频帧尚未就绪" },
-  "errImageNotLoaded": { "message": "图片尚未加载完成" },
-  "errDrmProtected": { "message": "无法扫描受 DRM 保护的视频帧" },
-  "errVideoOutsideViewport": { "message": "视频不在可见区域内" },
-  "errImageOutsideViewport": { "message": "图片不在可见区域内" },
-  "errSendImageFailed": { "message": "无法发送图片进行 OCR" },
-  "errRequestCaptureFailed": { "message": "无法请求截取当前标签页" },
-  "errCaptureFailed": { "message": "无法截取当前标签页" },
-  "errOcrFailed": { "message": "OCR 分析失败" },
-  "errOcrNoResult": { "message": "OCR 引擎未返回结果" },
-  "errOcrRunFailed": { "message": "无法运行本地 OCR" },
-  "errMissingTabContext": { "message": "截取时缺少标签页信息" },
-  "errStatusQueryFailed": { "message": "无法获取 OCR 状态" },
-  "errPackSyncFailed": { "message": "同步 OCR 语言包失败" }
+  "uiLanguageLabel": {
+    "message": "语言"
+  },
+  "uiLanguageAuto": {
+    "message": "自动（跟随浏览器）"
+  },
+  "errPopupDownloadDeclined": {
+    "message": "已拒绝 HuggingFace 的下载权限。"
+  },
+  "errPopupInstallFailed": {
+    "message": "安装韩语 OCR 模型失败"
+  },
+  "errPopupRemoveFailed": {
+    "message": "移除韩语 OCR 模型失败"
+  },
+  "errPopupBackgroundUnreachable": {
+    "message": "无法连接后台服务"
+  },
+  "overlayAnalyzingImage": {
+    "message": "正在分析图片…"
+  },
+  "overlayAnalyzingVideo": {
+    "message": "正在分析视频帧…"
+  },
+  "overlayAnalyzingRegion": {
+    "message": "正在分析区域…"
+  },
+  "overlaySelectAll": {
+    "message": "全选"
+  },
+  "overlaySelectAllAria": {
+    "message": "全选"
+  },
+  "overlaySelectAllTitle": {
+    "message": "选择全部文字"
+  },
+  "overlayCloseAria": {
+    "message": "关闭 LensText 叠加层"
+  },
+  "overlayCloseTitle": {
+    "message": "关闭（Esc）"
+  },
+  "overlayNoText": {
+    "message": "未检测到文字"
+  },
+  "marqueeHint": {
+    "message": "拖动以框选区域 · 按 Esc 取消"
+  },
+  "errVideoNotReady": {
+    "message": "视频帧尚未就绪"
+  },
+  "errImageNotLoaded": {
+    "message": "图片尚未加载完成"
+  },
+  "errDrmProtected": {
+    "message": "无法扫描受 DRM 保护的视频帧"
+  },
+  "errVideoOutsideViewport": {
+    "message": "视频不在可见区域内"
+  },
+  "errImageOutsideViewport": {
+    "message": "图片不在可见区域内"
+  },
+  "errSendImageFailed": {
+    "message": "无法发送图片进行 OCR"
+  },
+  "errRequestCaptureFailed": {
+    "message": "无法请求截取当前标签页"
+  },
+  "errCaptureFailed": {
+    "message": "无法截取当前标签页"
+  },
+  "errOcrFailed": {
+    "message": "OCR 分析失败"
+  },
+  "errOcrNoResult": {
+    "message": "OCR 引擎未返回结果"
+  },
+  "errOcrRunFailed": {
+    "message": "无法运行本地 OCR"
+  },
+  "errMissingTabContext": {
+    "message": "截取时缺少标签页信息"
+  },
+  "errStatusQueryFailed": {
+    "message": "无法获取 OCR 状态"
+  },
+  "errPackSyncFailed": {
+    "message": "同步 OCR 语言包失败"
+  },
+  "packsMetaAuto": {
+    "message": "$COUNT$ 种文字 · 自动",
+    "description": "Section meta when one or more optional packs are installed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "recognitionAutoScripts": {
+    "message": "自动（$COUNT$ 种文字）",
+    "description": "Recognition mode when optional packs are installed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "recognitionAutoPack": {
+    "message": "自动 · $PACK$",
+    "description": "Recognition mode after the last scan used an optional pack.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Korean"
+      }
+    }
+  },
+  "packLatinName": {
+    "message": "欧洲语言（拉丁）",
+    "description": "Name of the optional Latin-script OCR pack."
+  },
+  "packLatinDesc": {
+    "message": "法、德、西、意、葡、波…",
+    "description": "Short language list for the Latin OCR pack."
+  },
+  "packEslavName": {
+    "message": "西里尔文字",
+    "description": "Name of the optional Cyrillic OCR pack."
+  },
+  "packEslavDesc": {
+    "message": "俄、乌、保、白俄",
+    "description": "Short language list for the Cyrillic OCR pack."
+  },
+  "packArabicName": {
+    "message": "阿拉伯语",
+    "description": "Name of the optional Arabic OCR pack."
+  },
+  "packArabicDesc": {
+    "message": "阿、波斯、乌尔都",
+    "description": "Short language list for the Arabic OCR pack."
+  },
+  "packThaiName": {
+    "message": "泰语",
+    "description": "Name of the optional Thai OCR pack."
+  },
+  "packGreekName": {
+    "message": "希腊语",
+    "description": "Name of the optional Greek OCR pack."
+  },
+  "packSizeAuto": {
+    "message": "$SIZE$ · 自动检测",
+    "description": "Subtitle of a not-yet-installed optional pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      }
+    }
+  },
+  "packSizeDetail": {
+    "message": "$SIZE$ · $DETAIL$",
+    "description": "Subtitle of a not-yet-installed pack with language summary.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      },
+      "detail": {
+        "content": "$2",
+        "example": "RU, UK, BG, BE"
+      }
+    }
+  },
+  "packSizeInstalled": {
+    "message": "$SIZE$ · 已安装",
+    "description": "Subtitle of an installed optional pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      }
+    }
+  },
+  "downloadingPack": {
+    "message": "正在下载$PACK$ OCR…",
+    "description": "Progress text while an optional OCR model downloads.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "downloadingPackProgress": {
+    "message": "正在下载$PACK$ OCR… $PERCENT$%（$SIZE$）",
+    "description": "Progress text with percentage and downloaded size.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      },
+      "percent": {
+        "content": "$2",
+        "example": "45"
+      },
+      "size": {
+        "content": "$3",
+        "example": "3.4 MB"
+      }
+    }
+  },
+  "downloadingPackSized": {
+    "message": "正在下载$PACK$ OCR…（$SIZE$）",
+    "description": "Progress text with downloaded size only.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      },
+      "size": {
+        "content": "$2",
+        "example": "3.4 MB"
+      }
+    }
+  },
+  "downloadingPackDict": {
+    "message": "正在下载$PACK$词典…",
+    "description": "Progress text while an optional dictionary downloads.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "errPopupInstallPackFailed": {
+    "message": "安装$PACK$ OCR 模型失败",
+    "description": "Fallback error when installing a language pack fails.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "errPopupRemovePackFailed": {
+    "message": "移除$PACK$ OCR 模型失败",
+    "description": "Fallback error when removing a language pack fails.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "packHindiName": {
+    "message": "天城文（印地语）",
+    "description": "Name of the optional Devanagari OCR pack."
+  },
+  "packHindiDesc": {
+    "message": "印地、马拉地、尼泊尔",
+    "description": "Short language list for the Devanagari OCR pack."
+  }
 }

@@ -1,92 +1,421 @@
 {
-  "extDescription": { "message": "웹페이지 이미지, 일시정지된 동영상, 화면 영역 위에 선택 가능한 텍스트 레이어를 표시합니다. OCR은 WebGPU/WASM으로 기기 안에서만 실행됩니다." },
-  "commandCaptureRegion": { "message": "LensText로 화면 영역 캡처" },
-  "contextMenuSelectText": { "message": "LensText로 텍스트 선택" },
-  "popupSubtitle": { "message": "온디바이스 OCR" },
-  "statusIdle": { "message": "대기 중" },
-  "statusLoading": { "message": "로딩 중" },
-  "statusReady": { "message": "준비됨" },
-  "statusError": { "message": "오류" },
-  "telemetryAriaLabel": { "message": "엔진 상태" },
-  "telemetryEngine": { "message": "엔진" },
-  "telemetryRecognition": { "message": "인식" },
-  "backendStandby": { "message": "대기" },
-  "captureRegion": { "message": "영역 캡처" },
-  "packsHeading": { "message": "언어 팩" },
-  "packsMetaOffline": { "message": "문자 3종 오프라인 지원" },
-  "packsMetaInstalled": { "message": "문자 4종 · 자동" },
-  "packBundledName": { "message": "영어, 중국어, 일본어" },
-  "packBundledSub": { "message": "기본 포함" },
-  "packActive": { "message": "사용 중" },
-  "packKoreanName": { "message": "한국어" },
+  "extDescription": {
+    "message": "웹페이지 이미지, 일시정지된 동영상, 화면 영역 위에 선택 가능한 텍스트 레이어를 표시합니다. OCR은 WebGPU/WASM으로 기기 안에서만 실행됩니다."
+  },
+  "commandCaptureRegion": {
+    "message": "LensText로 화면 영역 캡처"
+  },
+  "contextMenuSelectText": {
+    "message": "LensText로 텍스트 선택"
+  },
+  "popupSubtitle": {
+    "message": "온디바이스 OCR"
+  },
+  "statusIdle": {
+    "message": "대기 중"
+  },
+  "statusLoading": {
+    "message": "로딩 중"
+  },
+  "statusReady": {
+    "message": "준비됨"
+  },
+  "statusError": {
+    "message": "오류"
+  },
+  "telemetryAriaLabel": {
+    "message": "엔진 상태"
+  },
+  "telemetryEngine": {
+    "message": "엔진"
+  },
+  "telemetryRecognition": {
+    "message": "인식"
+  },
+  "backendStandby": {
+    "message": "대기"
+  },
+  "captureRegion": {
+    "message": "영역 캡처"
+  },
+  "packsHeading": {
+    "message": "언어 팩"
+  },
+  "packsMetaOffline": {
+    "message": "문자 3종 오프라인 지원"
+  },
+  "packsMetaInstalled": {
+    "message": "문자 4종 · 자동"
+  },
+  "packBundledName": {
+    "message": "영어, 중국어, 일본어"
+  },
+  "packBundledSub": {
+    "message": "기본 포함"
+  },
+  "packActive": {
+    "message": "사용 중"
+  },
+  "packKoreanName": {
+    "message": "한국어"
+  },
   "packKoreanSizeAuto": {
     "message": "$SIZE$ · 자동 감지",
-    "placeholders": { "size": { "content": "$1", "example": "13.4 MB" } }
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "13.4 MB"
+      }
+    }
   },
   "packKoreanSizeInstalled": {
     "message": "$SIZE$ · 설치됨",
-    "placeholders": { "size": { "content": "$1", "example": "13.4 MB" } }
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "13.4 MB"
+      }
+    }
   },
   "sizeMegabytes": {
     "message": "$VALUE$ MB",
-    "placeholders": { "value": { "content": "$1", "example": "13.4" } }
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "13.4"
+      }
+    }
   },
-  "packInstall": { "message": "설치" },
-  "packRemove": { "message": "삭제" },
-  "downloadingKorean": { "message": "한국어 OCR 다운로드 중…" },
+  "packInstall": {
+    "message": "설치"
+  },
+  "packRemove": {
+    "message": "삭제"
+  },
+  "downloadingKorean": {
+    "message": "한국어 OCR 다운로드 중…"
+  },
   "downloadingKoreanProgress": {
     "message": "한국어 OCR 다운로드 중… $PERCENT$% ($SIZE$)",
     "placeholders": {
-      "percent": { "content": "$1", "example": "45" },
-      "size": { "content": "$2", "example": "6.1 MB" }
+      "percent": {
+        "content": "$1",
+        "example": "45"
+      },
+      "size": {
+        "content": "$2",
+        "example": "6.1 MB"
+      }
     }
   },
   "downloadingKoreanSized": {
     "message": "한국어 OCR 다운로드 중… ($SIZE$)",
-    "placeholders": { "size": { "content": "$1", "example": "6.1 MB" } }
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "6.1 MB"
+      }
+    }
   },
-  "downloadingKoreanDict": { "message": "한국어 사전 다운로드 중…" },
-  "savingModelOffline": { "message": "오프라인용 모델 저장 중…" },
-  "recognitionDefault": { "message": "영 · 중 · 일" },
-  "recognitionAutoFourScripts": { "message": "자동(문자 4종)" },
-  "recognitionAutoKorean": { "message": "자동 · 한국어" },
-  "recognitionAutoDefault": { "message": "자동 · 영 / 중 / 일" },
+  "downloadingKoreanDict": {
+    "message": "한국어 사전 다운로드 중…"
+  },
+  "savingModelOffline": {
+    "message": "오프라인용 모델 저장 중…"
+  },
+  "recognitionDefault": {
+    "message": "영 · 중 · 일"
+  },
+  "recognitionAutoFourScripts": {
+    "message": "자동(문자 4종)"
+  },
+  "recognitionAutoKorean": {
+    "message": "자동 · 한국어"
+  },
+  "recognitionAutoDefault": {
+    "message": "자동 · 영 / 중 / 일"
+  },
   "popupTip": {
     "message": "이미지나 동영상을 마우스 오른쪽 버튼으로 클릭하거나 $CAPTURE$($WIN$ / $MAC$)을 사용하세요.",
     "placeholders": {
-      "capture": { "content": "$1", "example": "영역 캡처" },
-      "win": { "content": "$2", "example": "Ctrl+Shift+S" },
-      "mac": { "content": "$3", "example": "Cmd+Shift+S" }
+      "capture": {
+        "content": "$1",
+        "example": "영역 캡처"
+      },
+      "win": {
+        "content": "$2",
+        "example": "Ctrl+Shift+S"
+      },
+      "mac": {
+        "content": "$3",
+        "example": "Cmd+Shift+S"
+      }
     }
   },
-  "uiLanguageLabel": { "message": "언어" },
-  "uiLanguageAuto": { "message": "자동(브라우저 언어)" },
-  "errPopupDownloadDeclined": { "message": "HuggingFace 다운로드 권한이 거부되었습니다." },
-  "errPopupInstallFailed": { "message": "한국어 OCR 모델을 설치하지 못했습니다" },
-  "errPopupRemoveFailed": { "message": "한국어 OCR 모델을 삭제하지 못했습니다" },
-  "errPopupBackgroundUnreachable": { "message": "백그라운드 워커에 연결할 수 없습니다" },
-  "overlayAnalyzingImage": { "message": "이미지 분석 중…" },
-  "overlayAnalyzingVideo": { "message": "동영상 프레임 분석 중…" },
-  "overlayAnalyzingRegion": { "message": "영역 분석 중…" },
-  "overlaySelectAll": { "message": "모두 선택" },
-  "overlaySelectAllAria": { "message": "모두 선택" },
-  "overlaySelectAllTitle": { "message": "모든 텍스트 선택" },
-  "overlayCloseAria": { "message": "LensText 오버레이 닫기" },
-  "overlayCloseTitle": { "message": "닫기(Esc)" },
-  "overlayNoText": { "message": "텍스트를 찾지 못했습니다" },
-  "marqueeHint": { "message": "드래그하여 영역 선택 · Esc로 취소" },
-  "errVideoNotReady": { "message": "동영상 프레임이 아직 준비되지 않았습니다" },
-  "errImageNotLoaded": { "message": "이미지가 아직 로드되지 않았습니다" },
-  "errDrmProtected": { "message": "DRM으로 보호된 동영상 프레임은 스캔할 수 없습니다" },
-  "errVideoOutsideViewport": { "message": "동영상이 화면에 보이는 영역 밖에 있습니다" },
-  "errImageOutsideViewport": { "message": "이미지가 화면에 보이는 영역 밖에 있습니다" },
-  "errSendImageFailed": { "message": "OCR용 이미지를 보내지 못했습니다" },
-  "errRequestCaptureFailed": { "message": "현재 탭 캡처를 요청하지 못했습니다" },
-  "errCaptureFailed": { "message": "현재 탭을 캡처하지 못했습니다" },
-  "errOcrFailed": { "message": "OCR 분석에 실패했습니다" },
-  "errOcrNoResult": { "message": "OCR 엔진이 결과를 반환하지 않았습니다" },
-  "errOcrRunFailed": { "message": "온디바이스 OCR을 실행하지 못했습니다" },
-  "errMissingTabContext": { "message": "캡처할 탭 정보가 없습니다" },
-  "errStatusQueryFailed": { "message": "OCR 상태를 확인할 수 없습니다" },
-  "errPackSyncFailed": { "message": "OCR 언어 팩을 동기화하지 못했습니다" }
+  "uiLanguageLabel": {
+    "message": "언어"
+  },
+  "uiLanguageAuto": {
+    "message": "자동(브라우저 언어)"
+  },
+  "errPopupDownloadDeclined": {
+    "message": "HuggingFace 다운로드 권한이 거부되었습니다."
+  },
+  "errPopupInstallFailed": {
+    "message": "한국어 OCR 모델을 설치하지 못했습니다"
+  },
+  "errPopupRemoveFailed": {
+    "message": "한국어 OCR 모델을 삭제하지 못했습니다"
+  },
+  "errPopupBackgroundUnreachable": {
+    "message": "백그라운드 워커에 연결할 수 없습니다"
+  },
+  "overlayAnalyzingImage": {
+    "message": "이미지 분석 중…"
+  },
+  "overlayAnalyzingVideo": {
+    "message": "동영상 프레임 분석 중…"
+  },
+  "overlayAnalyzingRegion": {
+    "message": "영역 분석 중…"
+  },
+  "overlaySelectAll": {
+    "message": "모두 선택"
+  },
+  "overlaySelectAllAria": {
+    "message": "모두 선택"
+  },
+  "overlaySelectAllTitle": {
+    "message": "모든 텍스트 선택"
+  },
+  "overlayCloseAria": {
+    "message": "LensText 오버레이 닫기"
+  },
+  "overlayCloseTitle": {
+    "message": "닫기(Esc)"
+  },
+  "overlayNoText": {
+    "message": "텍스트를 찾지 못했습니다"
+  },
+  "marqueeHint": {
+    "message": "드래그하여 영역 선택 · Esc로 취소"
+  },
+  "errVideoNotReady": {
+    "message": "동영상 프레임이 아직 준비되지 않았습니다"
+  },
+  "errImageNotLoaded": {
+    "message": "이미지가 아직 로드되지 않았습니다"
+  },
+  "errDrmProtected": {
+    "message": "DRM으로 보호된 동영상 프레임은 스캔할 수 없습니다"
+  },
+  "errVideoOutsideViewport": {
+    "message": "동영상이 화면에 보이는 영역 밖에 있습니다"
+  },
+  "errImageOutsideViewport": {
+    "message": "이미지가 화면에 보이는 영역 밖에 있습니다"
+  },
+  "errSendImageFailed": {
+    "message": "OCR용 이미지를 보내지 못했습니다"
+  },
+  "errRequestCaptureFailed": {
+    "message": "현재 탭 캡처를 요청하지 못했습니다"
+  },
+  "errCaptureFailed": {
+    "message": "현재 탭을 캡처하지 못했습니다"
+  },
+  "errOcrFailed": {
+    "message": "OCR 분석에 실패했습니다"
+  },
+  "errOcrNoResult": {
+    "message": "OCR 엔진이 결과를 반환하지 않았습니다"
+  },
+  "errOcrRunFailed": {
+    "message": "온디바이스 OCR을 실행하지 못했습니다"
+  },
+  "errMissingTabContext": {
+    "message": "캡처할 탭 정보가 없습니다"
+  },
+  "errStatusQueryFailed": {
+    "message": "OCR 상태를 확인할 수 없습니다"
+  },
+  "errPackSyncFailed": {
+    "message": "OCR 언어 팩을 동기화하지 못했습니다"
+  },
+  "packsMetaAuto": {
+    "message": "$COUNT$개 문자 · 자동",
+    "description": "Section meta when one or more optional packs are installed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "recognitionAutoScripts": {
+    "message": "자동 ($COUNT$개 문자)",
+    "description": "Recognition mode when optional packs are installed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "recognitionAutoPack": {
+    "message": "자동 · $PACK$",
+    "description": "Recognition mode after the last scan used an optional pack.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Korean"
+      }
+    }
+  },
+  "packLatinName": {
+    "message": "유럽어 (라틴)",
+    "description": "Name of the optional Latin-script OCR pack."
+  },
+  "packLatinDesc": {
+    "message": "프랑스어, 독일어, 스페인어 등",
+    "description": "Short language list for the Latin OCR pack."
+  },
+  "packEslavName": {
+    "message": "키릴 문자",
+    "description": "Name of the optional Cyrillic OCR pack."
+  },
+  "packEslavDesc": {
+    "message": "러시아어, 우크라이나어 등",
+    "description": "Short language list for the Cyrillic OCR pack."
+  },
+  "packArabicName": {
+    "message": "아랍어",
+    "description": "Name of the optional Arabic OCR pack."
+  },
+  "packArabicDesc": {
+    "message": "아랍어, 페르시아어, 우르두어",
+    "description": "Short language list for the Arabic OCR pack."
+  },
+  "packThaiName": {
+    "message": "태국어",
+    "description": "Name of the optional Thai OCR pack."
+  },
+  "packGreekName": {
+    "message": "그리스어",
+    "description": "Name of the optional Greek OCR pack."
+  },
+  "packSizeAuto": {
+    "message": "$SIZE$ · 자동 감지",
+    "description": "Subtitle of a not-yet-installed optional pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      }
+    }
+  },
+  "packSizeDetail": {
+    "message": "$SIZE$ · $DETAIL$",
+    "description": "Subtitle of a not-yet-installed pack with language summary.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      },
+      "detail": {
+        "content": "$2",
+        "example": "RU, UK, BG, BE"
+      }
+    }
+  },
+  "packSizeInstalled": {
+    "message": "$SIZE$ · 설치됨",
+    "description": "Subtitle of an installed optional pack.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "7.5 MB"
+      }
+    }
+  },
+  "downloadingPack": {
+    "message": "$PACK$ OCR 다운로드 중…",
+    "description": "Progress text while an optional OCR model downloads.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "downloadingPackProgress": {
+    "message": "$PACK$ OCR 다운로드 중… $PERCENT$% ($SIZE$)",
+    "description": "Progress text with percentage and downloaded size.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      },
+      "percent": {
+        "content": "$2",
+        "example": "45"
+      },
+      "size": {
+        "content": "$3",
+        "example": "3.4 MB"
+      }
+    }
+  },
+  "downloadingPackSized": {
+    "message": "$PACK$ OCR 다운로드 중… ($SIZE$)",
+    "description": "Progress text with downloaded size only.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      },
+      "size": {
+        "content": "$2",
+        "example": "3.4 MB"
+      }
+    }
+  },
+  "downloadingPackDict": {
+    "message": "$PACK$ 사전 다운로드 중…",
+    "description": "Progress text while an optional dictionary downloads.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "errPopupInstallPackFailed": {
+    "message": "$PACK$ OCR 모델 설치에 실패했습니다",
+    "description": "Fallback error when installing a language pack fails.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "errPopupRemovePackFailed": {
+    "message": "$PACK$ OCR 모델 제거에 실패했습니다",
+    "description": "Fallback error when removing a language pack fails.",
+    "placeholders": {
+      "pack": {
+        "content": "$1",
+        "example": "Cyrillic"
+      }
+    }
+  },
+  "packHindiName": {
+    "message": "데바나가리",
+    "description": "Name of the optional Devanagari OCR pack."
+  },
+  "packHindiDesc": {
+    "message": "힌디어, 마라티어, 네팔어",
+    "description": "Short language list for the Devanagari OCR pack."
+  }
 }
