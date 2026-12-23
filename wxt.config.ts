@@ -2,8 +2,9 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   manifest: {
-    name: 'LensText',
-    version: '0.1.1',
+    name: 'LensText - Offline OCR & 100% Private Text Extractor',
+    short_name: 'LensText',
+    version: '0.1.2',
     default_locale: 'en',
     description: '__MSG_extDescription__',
     permissions: ['activeTab', 'contextMenus', 'offscreen', 'scripting', 'storage'],
