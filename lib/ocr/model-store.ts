@@ -1,9 +1,3 @@
-export const KOREAN_HOST_ORIGINS = [
-  'https://huggingface.co/*',
-  'https://*.huggingface.co/*',
-  'https://*.hf.co/*',
-];
-
 export const KOREAN_MODEL_URLS = {
   recOnnx: 'https://huggingface.co/monkt/paddleocr-onnx/resolve/main/languages/korean/rec.onnx',
   dictTxt: 'https://huggingface.co/monkt/paddleocr-onnx/resolve/main/languages/korean/dict.txt',

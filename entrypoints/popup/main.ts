@@ -16,7 +16,6 @@ import {
   downloadAndInstallKoreanPack,
   type DownloadProgress,
   getKoreanPackMeta,
-  KOREAN_HOST_ORIGINS,
   KOREAN_MODEL_URLS,
 } from '../../lib/ocr/model-store';
 import type { LensTextMessage } from '../../lib/protocol';
@@ -194,10 +193,6 @@ export async function refreshStatus(): Promise<void> {
 async function handleInstallKorean(): Promise<void> {
   const progressEl = $('korean-progress'), fillEl = $('korean-progress-fill');
   setError(null);
-  if (chrome.permissions?.request && !(await chrome.permissions.request({ origins: KOREAN_HOST_ORIGINS }))) {
-    setErrorKey('errPopupDownloadDeclined');
-    return;
-  }
 
   lastProgress = null;
   renderPackUi(false, 0, true);
@@ -246,8 +241,10 @@ if (typeof document !== 'undefined') {
     applyTranslations();
 
     $('capture-region-btn')?.addEventListener('click', () => {
-      void chrome.runtime.sendMessage({ type: 'LENSTEXT_POPUP_START_ROI' } satisfies LensTextMessage).catch(() => {});
-      window.close();
+      void chrome.runtime
+        .sendMessage({ type: 'LENSTEXT_POPUP_START_ROI' } satisfies LensTextMessage)
+        .catch(() => {})
+        .finally(() => window.close());
     });
     $('install-korean-btn')?.addEventListener('click', () => void handleInstallKorean());
     $('remove-korean-btn')?.addEventListener('click', () => void handleRemoveKorean());

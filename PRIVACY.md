@@ -1,6 +1,6 @@
 # Privacy Policy for LensText
 
-**Last updated:** December 21, 2026
+**Last updated:** December 22, 2026
 
 **LensText** is a privacy-first browser extension that adds an on-demand Live Text overlay to webpage images, paused video frames, and user-selected screen regions using on-device optical character recognition (OCR).
 
@@ -30,7 +30,6 @@ By default, LensText makes **no external network requests**.
 
 If you choose to install the optional **Korean** OCR language pack in the popup:
 
-- You will be prompted to grant optional host permission for `huggingface.co` (`https://huggingface.co/*`, `https://*.huggingface.co/*`, `https://*.hf.co/*`).
 - LensText downloads only static model files (`rec.onnx` and `dict.txt`) over **HTTPS (TLS)** from Hugging Face.
 - No webpage content, images, recognized text, or personal identifiers are sent with this request.
 - Hugging Face's own privacy policy applies to the HTTPS download request itself.
@@ -44,7 +43,6 @@ If you choose to install the optional **Korean** OCR language pack in the popup:
 ## 6. User Controls & Data Deletion
 
 - You can remove the optional Korean OCR model at any time by clicking **Remove** in the LensText popup.
-- You can revoke optional Hugging Face host permissions in your browser's extension settings.
 - Uninstalling LensText removes all locally stored preferences and model files.
 
 ## 7. Changes to This Policy

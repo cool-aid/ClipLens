@@ -72,7 +72,7 @@ export default defineBackground(() => {
       try {
         await chrome.scripting.executeScript({
           target: typeof frameId === 'number' ? { tabId, frameIds: [frameId] } : { tabId },
-          files: ['content-scripts/content.js'],
+          files: ['overlay-runtime.js'],
         });
         await send();
       } catch (err) {
@@ -156,9 +156,10 @@ export default defineBackground(() => {
   chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId !== CONTEXT_MENU_ID || tab?.id === undefined) return;
     const frameId = typeof info.frameId === 'number' ? info.frameId : undefined;
+    const mediaType = info.mediaType === 'image' || info.mediaType === 'video' ? info.mediaType : undefined;
     void sendToTab(
       tab.id,
-      { type: 'LENSTEXT_START_ANALYSIS', requestId: nextRequestId++, srcUrl: info.srcUrl },
+      { type: 'LENSTEXT_START_ANALYSIS', requestId: nextRequestId++, srcUrl: info.srcUrl, mediaType },
       frameId,
       true,
     );
@@ -173,9 +174,8 @@ export default defineBackground(() => {
     const msg = raw as LensTextMessage;
 
     if (msg.type === 'LENSTEXT_POPUP_START_ROI') {
-      void startRoiCapture();
-      sendResponse({ ok: true });
-      return false;
+      void startRoiCapture().finally(() => sendResponse({ ok: true }));
+      return true;
     }
 
     if (msg.type === 'LENSTEXT_ACQUIRED_DIRECT') {

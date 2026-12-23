@@ -3,7 +3,7 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   manifest: {
     name: 'LensText',
-    version: '0.1.0',
+    version: '0.1.1',
     default_locale: 'en',
     description: '__MSG_extDescription__',
     permissions: ['activeTab', 'contextMenus', 'offscreen', 'scripting', 'storage'],
@@ -16,11 +16,6 @@ export default defineConfig({
         description: '__MSG_commandCaptureRegion__',
       },
     },
-    optional_host_permissions: [
-      'https://huggingface.co/*',
-      'https://*.huggingface.co/*',
-      'https://*.hf.co/*',
-    ],
     content_security_policy: {
       extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
     },

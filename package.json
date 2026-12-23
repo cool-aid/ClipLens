@@ -1,6 +1,6 @@
 {
   "name": "lenstext",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "On-demand Live Text overlay Chrome extension with fully on-device WebGPU/WASM OCR and light-DOM text selection.",

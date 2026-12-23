@@ -11,7 +11,7 @@ export const CAPTURE_REGION_COMMAND = 'capture-region';
 export const OVERLAY_Z_INDEX = 2147483640;
 
 export type LensTextMessage =
-  | { type: 'LENSTEXT_START_ANALYSIS'; requestId: number; srcUrl?: string }
+  | { type: 'LENSTEXT_START_ANALYSIS'; requestId: number; srcUrl?: string; mediaType?: 'image' | 'video' }
   | { type: 'LENSTEXT_TOGGLE_ROI_MARQUEE'; requestId: number }
   | { type: 'LENSTEXT_POPUP_START_ROI' }
   | {
