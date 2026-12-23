@@ -25,9 +25,9 @@ For ready-to-use builds, download the latest stable version from [GitHub Release
 - **Minimal permissions**: Uses only `activeTab`, `contextMenus`, `offscreen`, `scripting`, and `storage`—no `<all_urls>` host permission.
 - **Images, paused videos, and screen regions**: Scan `<img>` elements and paused `<video>` frames from the right-click menu, or drag a marquee over any visible region with `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) or the popup's **Capture Region** button.
 - **CORS-safe image acquisition**: Reads same-origin, CORS-enabled, `blob:`, and `data:` images at full natural resolution, and falls back to `chrome.tabs.captureVisibleTab` (DPR- and viewport-aware crop) when cross-origin restrictions block direct access.
-- **100% on-device & offline OCR**: Runs PP-OCRv5 mobile detection + multilingual recognition (English/Latin, Simplified & Traditional Chinese, Japanese) via `onnxruntime-web/webgpu` (WebGPU with automatic WASM fallback) using locally bundled runtime binaries and models. An optional Korean OCR pack can be downloaded on demand from the popup and cached offline.
-- **Layout & geometry aware**: Handles `object-fit` (`fill`, `contain`, `cover`, `none`, `scale-down`), `object-position`, rotated text quads, vertical CJK (`writing-mode: vertical-rl`), multi-column reading order, and live resync via `ResizeObserver` and scroll/resize tracking.
-- **Minimal UI**: Single active overlay per page, subtle loading indicator, **Select All** and floating Close (`×`) buttons, `Escape` dismissal (never closes on outside clicks), and a toolbar popup with engine status, language pack management, and a UI language picker.
+- **100% on-device & offline OCR**: Runs PP-OCRv5 mobile detection + multilingual recognition (English/Latin, Simplified & Traditional Chinese, Japanese) via `onnxruntime-web/webgpu` (WebGPU with automatic WASM fallback) using locally bundled runtime binaries and models. Optional multi-script language packs (**Korean**, **European (Latin)**, **Cyrillic**, **Arabic**, **Devanagari**, **Thai**, and **Greek**) can be downloaded on demand from the popup, cached offline, and auto-detected automatically.
+- **Layout & geometry aware**: Handles `object-fit` (`fill`, `contain`, `cover`, `none`, `scale-down`), `object-position`, rotated text quads, vertical CJK (`writing-mode: vertical-rl`), RTL text decoding (preserving embedded LTR runs for Arabic), multi-column reading order, and live resync via `ResizeObserver` and scroll/resize tracking.
+- **Minimal UI**: Single active overlay per page, subtle loading indicator, **Select All** and floating Close (`×`) buttons, `Escape` dismissal (never closes on outside clicks), and a toolbar popup with engine status, a scrollable optional language pack manager, and a UI language picker (10 locales).
 
 ## Setup & Build
 
@@ -112,7 +112,21 @@ Staged and SHA-256 verified by `scripts/prepare-ocr-models.mjs` from the officia
 **Model Tensor Specifications:**
 - **Detection (`det.onnx`)**: Input `x` (`float32`, `[batch, 3, H, W]` dynamic, stride-32 resized) → Output `fetch_name_0` (`float32`, probability map).
 - **Recognition (`rec.onnx`)**: Input `x` (`float32`, `[batch, 3, 48, W]` dynamic width) → Output `fetch_name_0` (`float32`, `[batch, timesteps, 18385]` CTC logits: index `0` = blank, indices `1..18383` = `dict.txt` lines, index `18384` = space character).
-- **Script coverage**: `ch_PP-OCRv5_rec_mobile` natively recognizes Simplified Chinese, Traditional Chinese, English/Latin, and Japanese (Kanji, Hiragana, Katakana) in a single pass. Korean Hangul is available as an optional on-demand language pack downloadable from the toolbar popup (requires explicit permission when installing, then runs offline).
+- **Script coverage**: `ch_PP-OCRv5_rec_mobile` natively recognizes Simplified Chinese, Traditional Chinese, English/Latin, and Japanese (Kanji, Hiragana, Katakana) in a single pass. Additional scripts are available as optional on-demand language packs in the toolbar popup (downloaded once over HTTPS, stored offline in IndexedDB, and auto-detected during OCR).
+
+### Optional On-Demand Language Packs
+
+Managed from the toolbar popup and fetched from [`monkt/paddleocr-onnx`](https://huggingface.co/monkt/paddleocr-onnx):
+
+| Pack | Scripts / Languages | Approx. Size | Notes |
+|------|---------------------|--------------|-------|
+| Korean | Hangul | 12.8 MB | Auto-detected |
+| European (Latin) | FR, DE, ES, IT, PT, PL… | 7.5 MB | Extended Latin diacritics |
+| Cyrillic | RU, UK, BG, BE | 7.5 MB | Auto-detected |
+| Arabic | AR, FA, UR | 8.6 MB | RTL decoding with embedded LTR run preservation |
+| Devanagari | HI, MR, NE, SA | 8.6 MB | Auto-detected |
+| Thai | Thai | 7.5 MB | Auto-detected |
+| Greek | Greek | 7.4 MB | Auto-detected |
 
 ## Licensing & Attribution
 
