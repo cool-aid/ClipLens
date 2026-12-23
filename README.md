@@ -1,8 +1,8 @@
 # LensText
 
-**LensText** is a standalone, privacy-first Chrome Manifest V3 extension that adds an on-demand Live Text overlay to any webpage image. Right-click an `<img>` element and choose **Select Text with LensText** to run 100% on-device OCR (WebGPU with automatic WASM fallback) inside an offscreen document and mount a transparent, selectable text layer in the page's light DOM.
+**LensText** is a standalone, privacy-first Chrome Manifest V3 extension that adds an on-demand Live Text overlay to webpage images, paused video frames, and screen regions. Right-click an image or video and choose **Select Text with LensText**—or press `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) / click **Capture Region** in the popup—to run 100% on-device OCR (WebGPU with automatic WASM fallback) inside an offscreen document and mount a transparent, selectable text layer in the page's light DOM.
 
-Because the text layer lives in the light DOM (rather than a Shadow Root) at `z-index: 2147483640`, native drag-selection, `Ctrl/Cmd+C`, and third-party selection-based extensions such as **TransMatrix** (`z-index: 2147483647`) work seamlessly without tight coupling.
+Because the text layer lives directly in the light DOM (rather than inside a Shadow Root), native drag-selection, standard copy shortcuts (`Ctrl/Cmd+C`), and other selection-based browser extensions work seamlessly alongside LensText without any special integration.
 
 ## Demo
 
@@ -22,11 +22,12 @@ For ready-to-use builds, download the latest stable version from [GitHub Release
 
 ## Features
 
-- **Minimal permissions**: Uses only `activeTab`, `contextMenus`, and `offscreen`—no `<all_urls>` host permission.
+- **Minimal permissions**: Uses only `activeTab`, `contextMenus`, `offscreen`, `scripting`, and `storage`—no `<all_urls>` host permission.
+- **Images, paused videos, and screen regions**: Scan `<img>` elements and paused `<video>` frames from the right-click menu, or drag a marquee over any visible region with `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) or the popup's **Capture Region** button.
 - **CORS-safe image acquisition**: Reads same-origin, CORS-enabled, `blob:`, and `data:` images at full natural resolution, and falls back to `chrome.tabs.captureVisibleTab` (DPR- and viewport-aware crop) when cross-origin restrictions block direct access.
-- **100% on-device & offline OCR**: Runs PP-OCRv5 mobile detection + multilingual recognition via `onnxruntime-web/webgpu` (WebGPU with automatic WASM fallback) using locally bundled runtime binaries and models.
+- **100% on-device & offline OCR**: Runs PP-OCRv5 mobile detection + multilingual recognition (English/Latin, Simplified & Traditional Chinese, Japanese) via `onnxruntime-web/webgpu` (WebGPU with automatic WASM fallback) using locally bundled runtime binaries and models. An optional Korean OCR pack can be downloaded on demand from the popup and cached offline.
 - **Layout & geometry aware**: Handles `object-fit` (`fill`, `contain`, `cover`, `none`, `scale-down`), `object-position`, rotated text quads, vertical CJK (`writing-mode: vertical-rl`), multi-column reading order, and live resync via `ResizeObserver` and scroll/resize tracking.
-- **Minimal UI**: Single active overlay per page, subtle loading indicator, floating Close (`×`) button, `Escape` dismissal (never closes on outside clicks), and a toolbar status popup showing active backend and model load state.
+- **Minimal UI**: Single active overlay per page, subtle loading indicator, **Select All** and floating Close (`×`) buttons, `Escape` dismissal (never closes on outside clicks), and a toolbar popup with engine status, language pack management, and a UI language picker.
 
 ## Setup & Build
 
@@ -71,7 +72,7 @@ npm run build
 
 1. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 2. Click **Load unpacked** and select `.output/chrome-mv3`.
-3. Navigate to any webpage, right-click an `<img>`, and select **Select Text with LensText**.
+3. Navigate to any webpage, right-click an image or video and choose **Select Text with LensText**—or press `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) to capture a screen region.
 
 ### Development & Testing
 
@@ -89,8 +90,12 @@ Staged by `scripts/prepare-ort-assets.mjs` from `node_modules/onnxruntime-web/di
 
 | File | Purpose |
 |------|---------|
+| `ort-wasm-simd-threaded.asyncify.mjs` | Asyncify JS glue |
+| `ort-wasm-simd-threaded.asyncify.wasm` | Asyncify WASM runtime |
 | `ort-wasm-simd-threaded.jsep.mjs` | WebGPU (JSEP) JS glue |
 | `ort-wasm-simd-threaded.jsep.wasm` | WebGPU (JSEP) WASM runtime |
+| `ort-wasm-simd-threaded.jspi.mjs` | JSPI JS glue |
+| `ort-wasm-simd-threaded.jspi.wasm` | JSPI WASM runtime |
 | `ort-wasm-simd-threaded.mjs` | WASM fallback JS glue |
 | `ort-wasm-simd-threaded.wasm` | WASM fallback runtime |
 
@@ -107,7 +112,7 @@ Staged and SHA-256 verified by `scripts/prepare-ocr-models.mjs` from the officia
 **Model Tensor Specifications:**
 - **Detection (`det.onnx`)**: Input `x` (`float32`, `[batch, 3, H, W]` dynamic, stride-32 resized) → Output `fetch_name_0` (`float32`, probability map).
 - **Recognition (`rec.onnx`)**: Input `x` (`float32`, `[batch, 3, 48, W]` dynamic width) → Output `fetch_name_0` (`float32`, `[batch, timesteps, 18385]` CTC logits: index `0` = blank, indices `1..18383` = `dict.txt` lines, index `18384` = space character).
-- **Script coverage**: `ch_PP-OCRv5_rec_mobile` natively recognizes Simplified Chinese, Traditional Chinese, English/Latin, and Japanese (Kanji, Hiragana, Katakana) in a single pass. (Korean Hangul is distributed by PaddleOCR as a separate model and is not included in the default single-model bundle.)
+- **Script coverage**: `ch_PP-OCRv5_rec_mobile` natively recognizes Simplified Chinese, Traditional Chinese, English/Latin, and Japanese (Kanji, Hiragana, Katakana) in a single pass. Korean Hangul is available as an optional on-demand language pack downloadable from the toolbar popup (requires explicit permission when installing, then runs offline).
 
 ## Licensing & Attribution
 
