@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   chooseLinePack,
+  chooseLinePackMulti,
+  countPackScriptChars,
   countScriptChars,
   decideImagePrimaryPack,
+  hasPackScript,
   selectProbeIndices,
 } from '../lib/ocr/language-detect';
 
@@ -100,6 +103,62 @@ describe('automatic OCR language detection', () => {
     expect(decideImagePrimaryPack(['korean', 'korean', 'default'])).toBe('korean');
     expect(decideImagePrimaryPack(['korean', 'default'])).toBe('korean');
     expect(decideImagePrimaryPack(['default', 'default', 'korean'])).toBe('default');
+    expect(decideImagePrimaryPack(['eslav', 'eslav', 'korean'])).toBe('eslav');
+    expect(decideImagePrimaryPack(['arabic', 'default', 'arabic'])).toBe('arabic');
     expect(decideImagePrimaryPack([])).toBe('default');
+  });
+
+  it('detects scripts across all optional language packs', () => {
+    expect(hasPackScript('eslav', 'Привет мир')).toBe(true);
+    expect(hasPackScript('arabic', 'مرحبا بالعالم')).toBe(true);
+    expect(hasPackScript('hindi', 'नमस्ते दुनिया')).toBe(true);
+    expect(hasPackScript('thai', 'สวัสดีชาวโลก')).toBe(true);
+    expect(hasPackScript('greek', 'Γεια σου κόσμε')).toBe(true);
+    expect(hasPackScript('latin', 'Überraschung naïve')).toBe(true);
+    expect(hasPackScript('latin', 'Plain ASCII 123')).toBe(false);
+    expect(countPackScriptChars('eslav', 'Привет 123')).toEqual({ nonSpace: 9, matched: 6 });
+  });
+
+  it('selects the winning pack among multiple installed optional packs', () => {
+    expect(
+      chooseLinePackMulti(
+        { text: 'IIpNBeT', confidence: 0.55 },
+        [
+          { pack: 'korean', candidate: { text: '프리벳', confidence: 0.42 } },
+          { pack: 'eslav', candidate: { text: 'Привет мир', confidence: 0.94 } },
+          { pack: 'latin', candidate: { text: 'Privet', confidence: 0.61 } },
+        ],
+      ),
+    ).toBe('eslav');
+
+    expect(
+      chooseLinePackMulti(
+        { text: 'Uberraschung', confidence: 0.88 },
+        [
+          { pack: 'latin', candidate: { text: 'Überraschung', confidence: 0.92 } },
+          { pack: 'eslav', candidate: { text: 'Убер', confidence: 0.4 } },
+        ],
+      ),
+    ).toBe('latin');
+
+    expect(
+      chooseLinePackMulti(
+        { text: 'Hello World', confidence: 0.95 },
+        [
+          { pack: 'latin', candidate: { text: 'Hello World', confidence: 0.96 } },
+          { pack: 'eslav', candidate: { text: 'Hello World', confidence: 0.96 } },
+        ],
+      ),
+    ).toBe('default');
+
+    expect(
+      chooseLinePackMulti(
+        { text: '123', confidence: 0.3 },
+        [
+          { pack: 'arabic', candidate: { text: 'مرحبا بالعالم', confidence: 0.91 } },
+          { pack: 'thai', candidate: { text: 'สวัสดี', confidence: 0.45 } },
+        ],
+      ),
+    ).toBe('arabic');
   });
 });

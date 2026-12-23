@@ -6,13 +6,24 @@ import type {
   OcrLanguagePack,
   OcrLine,
   OcrResult,
+  OptionalOcrLanguagePack,
   Point2D,
   Quad,
   ViewportCropMapping,
 } from '../types';
 import { buildLayoutAndReadingOrder } from './layout';
-import { chooseLinePack, decideImagePrimaryPack, hasHangul, selectProbeIndices } from './language-detect';
-import { loadKoreanPack } from './model-store';
+import {
+  chooseLinePackMulti,
+  decideImagePrimaryPack,
+  hasPackScript,
+  type PackDecodeCandidate,
+  selectProbeIndices,
+} from './language-detect';
+import {
+  getInstalledPackIds,
+  loadAllInstalledPacks,
+  OPTIONAL_LANGUAGE_PACK_MAP,
+} from './model-store';
 import {
   type CtcDecodeResult,
   decodeCtcGreedy,
@@ -26,6 +37,12 @@ type RecPrepResult = ReturnType<typeof cropAndPreprocessRecognition>;
 interface RecRunOutput {
   decoded: CtcDecodeResult;
   timeSteps: number;
+}
+
+interface LoadedOptionalPack {
+  session: ort.InferenceSession;
+  dictionary: string[];
+  reverseRtl: boolean;
 }
 
 export interface RunOcrInput {
@@ -83,20 +100,23 @@ export class OcrEngine {
   private detSession: ort.InferenceSession | null = null;
   private defaultRecSession: ort.InferenceSession | null = null;
   private defaultDictionary: string[] = [];
-  private koreanRecSession: ort.InferenceSession | null = null;
-  private koreanDictionary: string[] = [];
+  private optionalPacks = new Map<OptionalOcrLanguagePack, LoadedOptionalPack>();
   private initPromise: Promise<void> | null = null;
   private status: EngineStatus = {
     offscreenReady: true,
     backend: null,
     modelStatus: 'idle',
     activePack: 'default',
+    installedPacks: [],
     koreanInstalled: false,
     errorMessage: null,
   };
 
   getStatus(): EngineStatus {
-    return { ...this.status };
+    return {
+      ...this.status,
+      installedPacks: [...(this.status.installedPacks ?? [])],
+    };
   }
 
   private createSession(source: string | Uint8Array, executionProviders: ('webgpu' | 'wasm')[]): Promise<ort.InferenceSession> {
@@ -106,46 +126,74 @@ export class OcrEngine {
       : ort.InferenceSession.create(source, opts);
   }
 
-  private async loadOptionalKoreanSession(backend: InferenceBackend): Promise<boolean> {
-    const stored = await loadKoreanPack();
-    if (!stored) {
-      if (this.koreanRecSession) {
-        const old = this.koreanRecSession;
-        this.koreanRecSession = null;
-        this.koreanDictionary = [];
-        await old.release?.();
-      }
-      return false;
-    }
-    if (this.koreanRecSession && this.koreanDictionary.length > 0) return true;
+  private async loadOptionalPackSessions(backend: InferenceBackend): Promise<OptionalOcrLanguagePack[]> {
+    const storedPacks = await loadAllInstalledPacks();
+    const storedIds = new Set(storedPacks.map((p) => p.id));
 
-    const bytes = new Uint8Array(stored.recBytes);
-    this.koreanRecSession =
-      backend === 'webgpu'
-        ? await this.createSession(bytes, ['webgpu', 'wasm']).catch(() => this.createSession(bytes, ['wasm']))
-        : await this.createSession(bytes, ['wasm']);
-    this.koreanDictionary = parseDictionary(stored.dictText);
-    return true;
+    for (const [id, loaded] of Array.from(this.optionalPacks.entries())) {
+      if (!storedIds.has(id)) {
+        this.optionalPacks.delete(id);
+        await loaded.session.release?.();
+      }
+    }
+
+    const loadedIds: OptionalOcrLanguagePack[] = [];
+    for (const stored of storedPacks) {
+      if (this.optionalPacks.has(stored.id)) {
+        loadedIds.push(stored.id);
+        continue;
+      }
+      const bytes = new Uint8Array(stored.recBytes);
+      const session =
+        backend === 'webgpu'
+          ? await this.createSession(bytes, ['webgpu', 'wasm']).catch(() => this.createSession(bytes, ['wasm']))
+          : await this.createSession(bytes, ['wasm']);
+      const def = OPTIONAL_LANGUAGE_PACK_MAP[stored.id];
+      this.optionalPacks.set(stored.id, {
+        session,
+        dictionary: parseDictionary(stored.dictText),
+        reverseRtl: Boolean(def.reverseRtl),
+      });
+      loadedIds.push(stored.id);
+    }
+
+    return loadedIds;
   }
 
   async syncOptionalPacks(): Promise<EngineStatus> {
     if (this.initPromise) await this.initPromise;
     if (!this.detSession || !this.defaultRecSession || !this.status.backend) {
-      const koreanInstalled = (await loadKoreanPack()) !== null;
-      this.status = { ...this.status, koreanInstalled, activePack: koreanInstalled ? (this.status.activePack ?? 'default') : 'default' };
+      const installedPacks = await getInstalledPackIds();
+      const activePack =
+        this.status.activePack &&
+        (this.status.activePack === 'default' || installedPacks.includes(this.status.activePack))
+          ? this.status.activePack
+          : 'default';
+      this.status = {
+        ...this.status,
+        installedPacks,
+        koreanInstalled: installedPacks.includes('korean'),
+        activePack,
+      };
       return this.getStatus();
     }
 
     const backend = this.status.backend;
     this.status = { ...this.status, modelStatus: 'loading', errorMessage: null };
     try {
-      const koreanInstalled = await this.loadOptionalKoreanSession(backend);
+      const installedPacks = await this.loadOptionalPackSessions(backend);
+      const activePack =
+        this.status.activePack &&
+        (this.status.activePack === 'default' || installedPacks.includes(this.status.activePack))
+          ? this.status.activePack
+          : 'default';
       this.status = {
         offscreenReady: true,
         backend,
         modelStatus: 'ready',
-        activePack: koreanInstalled ? (this.status.activePack ?? 'default') : 'default',
-        koreanInstalled,
+        activePack,
+        installedPacks,
+        koreanInstalled: installedPacks.includes('korean'),
         errorMessage: null,
       };
       return this.getStatus();
@@ -167,7 +215,15 @@ export class OcrEngine {
   }
 
   private async initialize(): Promise<void> {
-    this.status = { offscreenReady: true, backend: null, modelStatus: 'loading', activePack: 'default', koreanInstalled: false, errorMessage: null };
+    this.status = {
+      offscreenReady: true,
+      backend: null,
+      modelStatus: 'loading',
+      activePack: 'default',
+      installedPacks: [],
+      koreanInstalled: false,
+      errorMessage: null,
+    };
     try {
       ort.env.logLevel = 'error';
       ort.env.wasm.wasmPaths = chrome.runtime.getURL('ort/');
@@ -204,14 +260,23 @@ export class OcrEngine {
         await loadPair(['wasm']);
       }
 
-      const koreanInstalled = await this.loadOptionalKoreanSession(backend).catch(() => false);
-      this.status = { offscreenReady: true, backend, modelStatus: 'ready', activePack: 'default', koreanInstalled, errorMessage: null };
+      const installedPacks = await this.loadOptionalPackSessions(backend).catch(() => [] as OptionalOcrLanguagePack[]);
+      this.status = {
+        offscreenReady: true,
+        backend,
+        modelStatus: 'ready',
+        activePack: 'default',
+        installedPacks,
+        koreanInstalled: installedPacks.includes('korean'),
+        errorMessage: null,
+      };
     } catch (err) {
       this.status = {
         offscreenReady: true,
         backend: null,
         modelStatus: 'error',
         activePack: 'default',
+        installedPacks: [],
         koreanInstalled: false,
         errorMessage: err instanceof Error ? err.message : String(err),
       };
@@ -223,6 +288,7 @@ export class OcrEngine {
     session: ort.InferenceSession,
     dictionary: string[],
     recPrep: RecPrepResult,
+    reverseRtl = false,
   ): Promise<RecRunOutput | null> {
     const inputName = session.inputNames[0], outputName = session.outputNames[0];
     if (!inputName || !outputName) throw new Error('Recognition ONNX model has missing input/output tensor names');
@@ -238,16 +304,53 @@ export class OcrEngine {
     if (!output) return null;
 
     const timeSteps = Number(output.dims[1] ?? 0);
-    const decoded = decodeCtcGreedy(output.data as Float32Array, timeSteps, Number(output.dims[2] ?? 0), dictionary);
+    const decoded = decodeCtcGreedy(
+      output.data as Float32Array,
+      timeSteps,
+      Number(output.dims[2] ?? 0),
+      dictionary,
+      reverseRtl ? { reverseRtl: true } : undefined,
+    );
     output.dispose?.();
     return { decoded, timeSteps };
   }
 
-  private async recognizeBoth(prep: RecPrepResult): Promise<{ output: RecRunOutput | null; pack: OcrLanguagePack }> {
-    const defOut = await this.recognizeCrop(this.defaultRecSession!, this.defaultDictionary, prep);
-    const korOut = await this.recognizeCrop(this.koreanRecSession!, this.koreanDictionary, prep);
-    const pack = chooseLinePack(defOut?.decoded ?? { text: '', confidence: 0 }, korOut?.decoded ?? { text: '', confidence: 0 });
-    return { output: pack === 'korean' ? korOut : defOut, pack };
+  private async recognizeWithPack(pack: OcrLanguagePack, prep: RecPrepResult): Promise<RecRunOutput | null> {
+    if (pack === 'default') {
+      return this.recognizeCrop(this.defaultRecSession!, this.defaultDictionary, prep);
+    }
+    const loaded = this.optionalPacks.get(pack);
+    if (!loaded) return null;
+    return this.recognizeCrop(loaded.session, loaded.dictionary, prep, loaded.reverseRtl);
+  }
+
+  private async recognizeAcrossPacks(
+    prep: RecPrepResult,
+    cached?: { pack: OcrLanguagePack; output: RecRunOutput | null },
+  ): Promise<{ output: RecRunOutput | null; pack: OcrLanguagePack }> {
+    const outputs = new Map<OcrLanguagePack, RecRunOutput | null>();
+    if (cached) outputs.set(cached.pack, cached.output);
+
+    if (!outputs.has('default')) {
+      outputs.set('default', await this.recognizeWithPack('default', prep));
+    }
+
+    const optionalCandidates: PackDecodeCandidate[] = [];
+    for (const pack of this.optionalPacks.keys()) {
+      let out = outputs.get(pack);
+      if (!outputs.has(pack)) {
+        out = await this.recognizeWithPack(pack, prep);
+        outputs.set(pack, out);
+      }
+      optionalCandidates.push({
+        pack,
+        candidate: out?.decoded ?? { text: '', confidence: 0 },
+      });
+    }
+
+    const defOut = outputs.get('default') ?? null;
+    const winner = chooseLinePackMulti(defOut?.decoded ?? { text: '', confidence: 0 }, optionalCandidates);
+    return { output: outputs.get(winner) ?? null, pack: winner };
   }
 
   async runOcr(input: RunOcrInput): Promise<OcrResult> {
@@ -289,16 +392,16 @@ export class OcrEngine {
     const recPreps = detectedQuads.map((d) => cropAndPreprocessRecognition(rgba, width, height, d.quad));
     const lineOutputs: Array<{ output: RecRunOutput | null; pack: OcrLanguagePack }> = new Array(detectedQuads.length);
 
-    if (!this.koreanRecSession) {
+    if (this.optionalPacks.size === 0) {
       for (let i = 0; i < detectedQuads.length; i++) {
-        lineOutputs[i] = { output: await this.recognizeCrop(this.defaultRecSession, this.defaultDictionary, recPreps[i]!), pack: 'default' };
+        lineOutputs[i] = { output: await this.recognizeWithPack('default', recPreps[i]!), pack: 'default' };
       }
     } else {
       const probeIndices = selectProbeIndices(detectedQuads, 4);
       const probeSet = new Set(probeIndices);
       const probeWinners: OcrLanguagePack[] = [];
       for (const idx of probeIndices) {
-        const res = await this.recognizeBoth(recPreps[idx]!);
+        const res = await this.recognizeAcrossPacks(recPreps[idx]!);
         probeWinners.push(res.pack);
         lineOutputs[idx] = res;
       }
@@ -307,43 +410,33 @@ export class OcrEngine {
       for (let i = 0; i < detectedQuads.length; i++) {
         if (probeSet.has(i)) continue;
         const prep = recPreps[i]!;
-        const isKor = primary === 'korean';
-        const first = await this.recognizeCrop(
-          isKor ? this.koreanRecSession : this.defaultRecSession,
-          isKor ? this.koreanDictionary : this.defaultDictionary,
-          prep,
-        );
+        const first = await this.recognizeWithPack(primary, prep);
         const text = first?.decoded.text.trim() ?? '';
         const conf = first?.decoded.confidence ?? 0;
-        const needCheck = isKor
-          ? text.length === 0 || conf < 0.85 || (!hasHangul(text) && conf < 0.92)
-          : text.length === 0 || conf < 0.88;
+        const needCheck =
+          primary === 'default'
+            ? text.length === 0 || conf < 0.88
+            : text.length === 0 || conf < 0.85 || (!hasPackScript(primary, text) && conf < 0.92);
 
         if (!needCheck) {
           lineOutputs[i] = { output: first, pack: primary };
         } else {
-          const second = await this.recognizeCrop(
-            isKor ? this.defaultRecSession : this.koreanRecSession,
-            isKor ? this.defaultDictionary : this.koreanDictionary,
-            prep,
-          );
-          const defOut = isKor ? second : first;
-          const korOut = isKor ? first : second;
-          const pack = chooseLinePack(defOut?.decoded ?? { text: '', confidence: 0 }, korOut?.decoded ?? { text: '', confidence: 0 });
-          lineOutputs[i] = { output: pack === 'korean' ? korOut : defOut, pack };
+          lineOutputs[i] = await this.recognizeAcrossPacks(prep, { pack: primary, output: first });
         }
       }
     }
 
     const rawLines: OcrLine[] = [];
-    let koreanLineCount = 0;
+    const optionalPackCounts = new Map<OptionalOcrLanguagePack, number>();
     for (let i = 0; i < detectedQuads.length; i++) {
       const entry = lineOutputs[i];
       if (!entry?.output) continue;
       const { decoded, timeSteps } = entry.output;
       const text = decoded.text.trim();
       if (!text || decoded.confidence < 0.2) continue;
-      if (entry.pack === 'korean') koreanLineCount++;
+      if (entry.pack !== 'default') {
+        optionalPackCounts.set(entry.pack, (optionalPackCounts.get(entry.pack) ?? 0) + 1);
+      }
 
       const det = detectedQuads[i]!;
       const m = input.cropMapping;
@@ -371,10 +464,21 @@ export class OcrEngine {
       rawLines.push({ ...base, words: deriveWordsFromLine(base, decoded.charSpans, timeSteps) });
     }
 
+    let activePack: OcrLanguagePack = 'default';
+    let topOptionalCount = 0;
+    for (const [pack, count] of optionalPackCounts) {
+      if (count > topOptionalCount) {
+        topOptionalCount = count;
+        activePack = pack;
+      }
+    }
+
+    const installedPacks = Array.from(this.optionalPacks.keys());
     this.status = {
       ...this.status,
-      activePack: koreanLineCount > 0 ? 'korean' : 'default',
-      koreanInstalled: this.koreanRecSession !== null,
+      activePack,
+      installedPacks,
+      koreanInstalled: this.optionalPacks.has('korean'),
     };
 
     const { blocks, lines } = buildLayoutAndReadingOrder(rawLines);

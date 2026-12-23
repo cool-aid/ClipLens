@@ -237,11 +237,36 @@ function inferPunctuationSpaces(spans: CtcCharSpan[]): CtcCharSpan[] {
   return out;
 }
 
+const RTL_LTR_RUN_RE = /^[A-Za-z0-9:*./%+-]$/;
+
+export function reverseRtlSpans(charSpans: CtcCharSpan[]): CtcCharSpan[] {
+  if (charSpans.length <= 1) return charSpans;
+  const groups: CtcCharSpan[][] = [];
+  let currentLtr: CtcCharSpan[] = [];
+
+  for (const span of charSpans) {
+    if (RTL_LTR_RUN_RE.test(span.char)) {
+      currentLtr.push(span);
+    } else {
+      if (currentLtr.length > 0) {
+        groups.push(currentLtr);
+        currentLtr = [];
+      }
+      groups.push([span]);
+    }
+  }
+  if (currentLtr.length > 0) groups.push(currentLtr);
+
+  groups.reverse();
+  return groups.flat();
+}
+
 export function decodeCtcGreedy(
   logits: Float32Array,
   timeSteps: number,
   numClasses: number,
   dictionary: string[],
+  options?: { reverseRtl?: boolean },
 ): CtcDecodeResult {
   if (timeSteps <= 0 || numClasses <= 1 || logits.length < timeSteps * numClasses) {
     return { text: '', confidence: 0, charSpans: [] };
@@ -288,7 +313,8 @@ export function decodeCtcGreedy(
     prevIdx = bestIdx;
   }
 
-  const normalized = inferPunctuationSpaces(charSpans);
+  const spaced = inferPunctuationSpaces(charSpans);
+  const normalized = options?.reverseRtl ? reverseRtlSpans(spaced) : spaced;
   const text = normalized.map((s) => s.char).join('');
   const totalConf = normalized.reduce((acc, s) => acc + s.confidence, 0);
   return { text, confidence: normalized.length > 0 ? totalConf / normalized.length : 0, charSpans: normalized };
@@ -308,9 +334,16 @@ export function deriveWordsFromLine(
 
   const flush = (s: number, e: number): void => {
     let text = '', sum = 0;
-    for (let i = s; i <= e; i++) { text += charSpans[i]!.char; sum += charSpans[i]!.confidence; }
-    const t0 = clamp(charSpans[s]!.startStep / totalTimeSteps, 0, 1);
-    const t1 = clamp(charSpans[e]!.endStep / totalTimeSteps, t0, 1);
+    let minStep = Infinity, maxStep = -Infinity;
+    for (let i = s; i <= e; i++) {
+      const span = charSpans[i]!;
+      text += span.char;
+      sum += span.confidence;
+      if (span.startStep < minStep) minStep = span.startStep;
+      if (span.endStep > maxStep) maxStep = span.endStep;
+    }
+    const t0 = clamp(minStep / totalTimeSteps, 0, 1);
+    const t1 = clamp(maxStep / totalTimeSteps, t0, 1);
     const quad: Quad =
       line.orientation === 'vertical'
         ? [lerp(tl, bl, t0), lerp(tr, br, t0), lerp(tr, br, t1), lerp(tl, bl, t1)]

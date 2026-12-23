@@ -307,6 +307,43 @@ describe('decodeCtcGreedy & deriveWordsFromLine', () => {
 
     expect(decoded.text).toBe('잔 : 네이버');
   });
+
+  it('reverses visual-order RTL CTC output to logical order while preserving LTR numbers and word boxes', () => {
+    // Visual LTR sequence emitted by Arabic CTC model: "2026 ابحرم" -> logical RTL "مرحبا 2026"
+    // 1:'2', 2:'0', 3:'6', 4:' ', 5:'ا', 6:'ب', 7:'ح', 8:'ر', 9:'م'
+    const dictionary = ['2', '0', '6', ' ', 'ا', 'ب', 'ح', 'ر', 'م'];
+    const numClasses = dictionary.length + 1;
+    const seq = [0, 1, 2, 1, 3, 0, 4, 0, 5, 6, 7, 8, 9, 0];
+    const logits = buildSyntheticLogits(seq, numClasses);
+    const decoded = decodeCtcGreedy(logits, seq.length, numClasses, dictionary, { reverseRtl: true });
+
+    expect(decoded.text).toBe('مرحبا 2026');
+
+    const quad: Quad = [
+      [0, 0],
+      [140, 0],
+      [140, 30],
+      [0, 30],
+    ];
+    const words = deriveWordsFromLine(
+      {
+        text: decoded.text,
+        quad,
+        bbox: quadToBbox(quad),
+        angle: 0,
+        orientation: 'horizontal',
+        confidence: decoded.confidence,
+      },
+      decoded.charSpans,
+      seq.length,
+    );
+
+    expect(words.map((w) => w.text)).toEqual(['مرحبا', '2026']);
+    // Both words have non-zero widths; Arabic word is visually on the right, digits on the left.
+    expect(words[0]!.bbox.width).toBeGreaterThan(30);
+    expect(words[1]!.bbox.width).toBeGreaterThan(20);
+    expect(words[0]!.bbox.x).toBeGreaterThan(words[1]!.bbox.x);
+  });
 });
 
 describe('buildLayoutAndReadingOrder', () => {

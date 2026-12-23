@@ -11,7 +11,15 @@ export interface Rect {
 export type TextOrientation = 'horizontal' | 'vertical';
 export type InferenceBackend = 'webgpu' | 'wasm';
 export type ModelLoadStatus = 'idle' | 'loading' | 'ready' | 'error';
-export type OcrLanguagePack = 'default' | 'korean';
+export type OptionalOcrLanguagePack =
+  | 'korean'
+  | 'latin'
+  | 'eslav'
+  | 'arabic'
+  | 'hindi'
+  | 'thai'
+  | 'greek';
+export type OcrLanguagePack = 'default' | OptionalOcrLanguagePack;
 export type MediaTargetElement = HTMLImageElement | HTMLVideoElement;
 export type OverlaySessionMode = 'element' | 'roi';
 export type ObjectFitValue = 'fill' | 'contain' | 'cover' | 'none' | 'scale-down';
@@ -50,6 +58,7 @@ export interface EngineStatus {
   backend: InferenceBackend | null;
   modelStatus: ModelLoadStatus;
   activePack?: OcrLanguagePack;
+  installedPacks?: OptionalOcrLanguagePack[];
   koreanInstalled?: boolean;
   errorMessage: string | null;
 }
