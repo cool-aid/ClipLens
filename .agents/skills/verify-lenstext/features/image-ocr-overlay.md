@@ -54,5 +54,5 @@ Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"` and `$
 
 ## Gotchas
 
-- Native OS context menus cannot be clicked in headless Chromium; `trigger-element` dispatches a real `contextmenu` event on the target element and sends `LENSTEXT_START_ANALYSIS` from the LensText service worker.
+- Native OS context menus cannot be clicked in headless Chromium, and LensText injects `overlay-runtime.js` on demand via `activeTab` (no `<all_urls>` host permission). `trigger-element` ensures `overlay-runtime.js` is injected via the real `capture-region` shortcut if not yet present, then dispatches a real `contextmenu` event on the target element and sends `LENSTEXT_START_ANALYSIS` (with `mediaType`) from the LensText service worker.
 - First OCR inference initializes the offscreen document and ONNX WASM/WebGPU session, which can take several seconds; always allow `--timeout 30000` on the first wait.

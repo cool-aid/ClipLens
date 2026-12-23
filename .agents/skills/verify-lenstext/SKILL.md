@@ -7,7 +7,7 @@ description: "Verify the LensText Chrome MV3 extension end to end in an isolated
 
 LensText is a Chrome Manifest V3 extension built with WXT and vanilla TypeScript (`.output/chrome-mv3/`). Its primary user surfaces are:
 
-1. **Extension Popup** (`chrome-extension://<id>/popup.html`) — engine backend (`Standby` → `WebGPU`/`WASM`), recognition pack, Korean OCR pack install/remove controls, and (per [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)) the **Capture Region** button.
+1. **Extension Popup** (`chrome-extension://<id>/popup.html`) — engine backend (`Standby` → `WebGPU`/`WASM`), recognition pack, 7 optional OCR language pack install/remove controls (Korean, European Latin, Cyrillic, Arabic, Devanagari, Thai, Greek), UI language picker (10 locales), and (per [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)) the **Capture Region** button.
 2. **Light-DOM OCR Overlay** (`#lenstext-overlay-root` on any webpage or inside `document.fullscreenElement`) — transparent reading-order `.lenstext-line` spans for native `window.getSelection()` drag-selection, Close (`×`) button, **Select All** button, and loading/empty/error status notices.
 3. **ROI Marquee Capture Scrim** (`#lenstext-marquee-root`) — full-viewport crosshair selection scrim triggered by `Ctrl+Shift+S` (`Command+Shift+S` on macOS) or the popup **Capture Region** button.
 4. **Background Service Worker & Offscreen OCR Engine** (`background.js`, `offscreen.html`) — context menu (`Select Text with LensText`), `chrome.commands` handler, `chrome.tabs.captureVisibleTab` Path B / ROI cropping, and on-device `onnxruntime-web` PP-OCRv4/v5 inference.
@@ -32,8 +32,8 @@ $CTRL launch --run-id "$RUN_ID" --rebuild
 What `launch` does from a clean slate:
 - Runs `npm run build` (when `--rebuild` is passed or `.output/chrome-mv3/manifest.json` is missing).
 - Starts a disposable local HTTP server (`fixture-server.mjs`) on an ephemeral `127.0.0.1` port serving `/health` and `/fixture.html` (crisp same-origin `<img>` cards, a `<canvas>` ROI target, a live canvas-streamed `<video>` element, and an outside click area).
-- Launches Playwright's bundled `Google Chrome for Testing` (`--headless=new` by default; pass `--headed` to view the window) with a disposable `--user-data-dir=/tmp/lenstext-verify-$RUN_ID/profile`, `--remote-debugging-port=0`, and `--load-extension=.output/chrome-mv3`. Pass `--with-transmatrix <path-to-transmatrix/.output/chrome-mv3>` to load TransMatrix side-by-side for interop verification.
-- **Ready condition:** exits `0` only after Chromium writes `DevToolsActivePort`, the LensText MV3 `background.js` service worker registers in CDP `/json/list` with manifest name `LensText`, and the fixture server responds `200 OK` on `/health`.
+- Launches Playwright's bundled `Google Chrome for Testing` (`--headless=new` by default; pass `--headed` to view the window) with a disposable `--user-data-dir=/tmp/lenstext-verify-$RUN_ID/profile`, `--remote-debugging-port=0`, `--disable-features=DisableLoadExtensionCommandLineSwitch` (required for `--load-extension` on Chromium 137+), and `--load-extension=.output/chrome-mv3`. Pass `--with-transmatrix <path-to-transmatrix/.output/chrome-mv3>` to load TransMatrix side-by-side for interop verification.
+- **Ready condition:** exits `0` only after Chromium writes `DevToolsActivePort`, the LensText MV3 `background.js` service worker registers in CDP `/json/list` with manifest `short_name` or `name` matching `LensText`, and the fixture server responds `200 OK` on `/health`.
 - Prints JSON with `extensionId`, `popupUrl`, `fixtureUrl`, `evidenceDir` (default `/tmp/lenstext-verify-evidence/$RUN_ID`), `chromePid`, and `serverPid`.
 
 **Isolation:** Each `--run-id` gets its own `--user-data-dir`, ephemeral CDP port, ephemeral HTTP port, and state file (`/tmp/lenstext-verify-$RUN_ID/state.json`). Concurrent runs do not collide and never touch the user's real Chrome profile.
@@ -95,7 +95,7 @@ Proof standards:
 - **Real user path:** Drive real mouse drags, clicks, key presses, and real on-device ONNX inference through the loaded MV3 extension. Never inject fake OCR results or mutate overlay DOM directly.
 - **Action + resulting state:** Capture both the trigger/action output and the resulting DOM snapshot (`.json`) + PNG screenshot (`.png`) showing the recognized text layer and selection state.
 - **Side effects:** Verify `window.getSelection().toString()` via `$CTRL selection`, verify video `paused` / `fullscreenElementId` via `$CTRL snapshot`, and verify TransMatrix floating trigger presence when running side-by-side.
-- **Headless caveats:** Headless Chromium does not open OS native context menus, so `trigger-element` dispatches a real `contextmenu` event on the target element and triggers the background `LENSTEXT_START_ANALYSIS` message path. For `chrome.commands` (`Ctrl+Shift+S`), verify in `--headed` mode if headless CDP swallows OS-level extension command chords.
+- **Headless caveats:** Headless Chromium does not open OS native context menus, and LensText injects `overlay-runtime.js` on demand via `activeTab` (no `<all_urls>` host permission). `trigger-element` therefore ensures `overlay-runtime.js` is loaded on the fixture tab via the real `capture-region` keyboard command (`Command+Shift+S` / `Ctrl+Shift+S` + `Escape`) if needed, then dispatches a real `contextmenu` event on the target element and triggers the background `LENSTEXT_START_ANALYSIS` message path (with `mediaType`). For `chrome.commands` (`Ctrl+Shift+S`), verify in `--headed` mode if headless CDP swallows OS-level extension command chords on your OS.
 
 ## Cleanup
 

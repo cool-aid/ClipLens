@@ -173,11 +173,12 @@ class CdpClient {
     });
   }
 
-  async eval(expression, awaitPromise = true) {
+  async eval(expression, awaitPromise = true, userGesture = false) {
     const res = await this.send('Runtime.evaluate', {
       expression,
       returnByValue: true,
       awaitPromise,
+      userGesture,
     });
     if (res.exceptionDetails) {
       const msg =
@@ -934,7 +935,7 @@ async function cmdVideo() {
         videoHeight: v.videoHeight,
         fullscreenElementId: document.fullscreenElement?.id || null,
       };
-    })()`);
+    })()`, true, true);
     process.stdout.write(JSON.stringify({ ok: true, action, video: info }, null, 2) + '\n');
   } finally {
     cdp.close();
@@ -1035,10 +1036,25 @@ async function cmdSnapshot() {
       const video = document.getElementById('fixture-video');
       const sel = window.getSelection();
       const tmHost = document.querySelector('transmatrix-ui');
+      const isPopup = ${JSON.stringify(targetKind)} === 'popup';
+      const popup = isPopup
+        ? {
+            engine: document.getElementById('engine-value')?.textContent?.trim() || null,
+            recognition: document.getElementById('model-value')?.textContent?.trim() || null,
+            packsMeta: document.getElementById('packs-meta')?.textContent?.trim() || null,
+            uiLanguage: document.getElementById('ui-language-select')?.value || null,
+            packs: Array.from(document.querySelectorAll('#optional-pack-list [data-pack-id]')).map((row) => ({
+              id: row.getAttribute('data-pack-id'),
+              name: row.querySelector('.pack-name')?.textContent?.trim() || null,
+              sub: row.querySelector('.pack-sub')?.textContent?.trim() || null,
+            })),
+          }
+        : null;
       return {
         url: window.location.href,
         title: document.title,
         fullscreenElementId: document.fullscreenElement?.id || null,
+        popup,
         overlay: root
           ? {
               parentId: root.parentElement?.id || root.parentElement?.tagName || null,

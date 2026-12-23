@@ -49,5 +49,5 @@ Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"` and `$
 ## Gotchas
 
 - `Element.requestFullscreen()` requires a user activation gesture in Chromium; if headless mode rejects programmatic `requestFullscreen()`, run with `--headed` or trigger fullscreen via a real click and report the unmet gesture precondition explicitly.
-- EME/DRM (`video.mediaKeys`) cannot be simulated with a real Widevine CDM in headless `Google Chrome for Testing`; verify DRM notice handling in Vitest unit tests (`tests/lifecycle.test.ts` / acquisition tests) and report real-CDM E2E as skipped.
+- EME/DRM (`video.mediaKeys`) cannot be simulated with a real Widevine CDM in headless `Google Chrome for Testing`; verify DRM notice handling in Vitest unit tests (`tests/acquisition.test.ts` and `tests/overlay-runtime.test.ts`) and report real-CDM E2E as skipped.
 - Fullscreen was proven headless (`fullscreenElementId` becomes `"fixture-video"`), so `--headed` is not required on macOS; `snapshot` does not report the `popover` attribute, so the top layer itself is confirmed by `parentId === "BODY"` plus the screenshot.

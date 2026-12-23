@@ -28,7 +28,7 @@ Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"`. For T
   $CTRL snapshot --target fixture --out "$EVIDENCE/select-all-and-interop/selected-all.json" --run-id "$RUN_ID"
   $CTRL screenshot --target fixture --out "$EVIDENCE/select-all-and-interop/selected-all.png" --run-id "$RUN_ID"
   ```
-  Observable result: `selection.isCollapsed` is `false`, `selection.text` contains both `"LENSTEXT VERIFY"` and `"HELLO WORLD"`, and contains neither `"×"` nor `"Select All"` (the visible label is `Select All`; `Select all` is only its `aria-label`, which is what `--name` matches).
+  Observable result: `selection.isCollapsed` is `false`, `selection.text` contains both `"LENSTEXT VERIFY"` and `"HELLO WORLD"`, and contains neither `"×"` nor `"Select All"` (the visible label is `Select All` and `aria-label` is `Select all`; `--name` matches case-insensitively against `aria-label`, `title`, and `textContent`).
 
 - When launched with `--with-transmatrix`, confirm `transMatrixPresent: true` in the snapshot (it only checks that `<transmatrix-ui>` is mounted, not its shadow DOM) and confirm from the screenshot that TransMatrix's floating trigger appears while `overlay.state` remains `"ready"`.
 
