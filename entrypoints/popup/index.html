@@ -52,10 +52,10 @@
       <section class="section" aria-labelledby="pack-heading">
         <div class="section-header">
           <h2 id="pack-heading" class="section-title">Language packs</h2>
-          <span id="korean-meta" class="section-meta">3 scripts offline</span>
+          <span id="packs-meta" class="section-meta">3 scripts offline</span>
         </div>
         <div class="pack-list">
-          <div class="pack-row">
+          <div class="pack-row pack-row-bundled">
             <div class="pack-info">
               <div id="pack-bundled-name" class="pack-name">English, Chinese &amp; Japanese</div>
               <div id="pack-bundled-sub" class="pack-sub">Bundled</div>
@@ -67,29 +67,7 @@
               <span id="pack-active-label">Active</span>
             </span>
           </div>
-          <div class="pack-row pack-row-korean">
-            <div class="pack-row-top">
-              <div class="pack-info">
-                <div id="pack-korean-name" class="pack-name">Korean</div>
-                <div id="korean-size" class="pack-sub">13.4 MB · Auto-detected</div>
-              </div>
-              <div id="korean-install-row" class="pack-action">
-                <button type="button" id="install-korean-btn" class="btn-install">
-                  <svg class="icon-xs" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M8 2.75V10.25M8 10.25L5 7.25M8 10.25L11 7.25M3 12.75H13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                  <span id="install-korean-label">Install</span>
-                </button>
-              </div>
-              <div id="korean-installed-block" class="pack-action" hidden>
-                <button type="button" id="remove-korean-btn" class="btn-remove">Remove</button>
-              </div>
-            </div>
-            <div id="korean-progress" class="progress-block" hidden>
-              <div class="progress-header"><span id="korean-progress-text" class="progress-text">Downloading Korean OCR…</span></div>
-              <div class="progress-track" aria-hidden="true"><div id="korean-progress-fill" class="progress-fill"></div></div>
-            </div>
-          </div>
+          <div id="optional-pack-list" class="pack-list-scroll"></div>
         </div>
       </section>
 
