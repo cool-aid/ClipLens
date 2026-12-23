@@ -226,8 +226,12 @@ async function findLensTextWorker(cdpPort, knownExtensionId = null) {
     const cdp = new CdpClient(w.webSocketDebuggerUrl);
     try {
       await cdp.connect();
-      const name = await cdp.eval(`chrome.runtime.getManifest()?.name || ''`);
-      if (name === 'LensText') {
+      const manifest = await cdp.eval(`(() => { const m = chrome.runtime.getManifest(); return { name: m?.name || '', short_name: m?.short_name || '' }; })()`);
+      if (
+        manifest?.short_name === 'LensText' ||
+        manifest?.name === 'LensText' ||
+        manifest?.name?.startsWith('LensText')
+      ) {
         return { target: w, extensionId: id };
       }
     } catch {
@@ -378,6 +382,7 @@ async function cmdLaunch() {
     '--disable-background-networking',
     '--disable-component-update',
     '--window-size=1280,900',
+    '--disable-features=DisableLoadExtensionCommandLineSwitch',
     `--disable-extensions-except=${extArg}`,
     `--load-extension=${extArg}`,
     fixtureUrl,
@@ -509,8 +514,15 @@ async function cmdOpen() {
     throw new Error('Usage: control-lenstext open <popup|fixture> --run-id <id>');
   }
   const state = loadState(getRunId());
+  const targetUrl = targetKind === 'popup' ? state.popupUrl : state.fixtureUrl;
+  const targets = await listTargets(state.cdpPort);
+  const alreadyOpen = targets.some((t) => t.type === 'page' && t.url && t.url.startsWith(targetUrl));
   const { page, cdp } = await findOrOpenPage(state, targetKind);
   try {
+    if (alreadyOpen && (targetKind === 'popup' || hasFlag('--reload'))) {
+      await cdp.send('Page.reload', { ignoreCache: true });
+      await sleep(150);
+    }
     await waitForPageReady(cdp, targetKind);
     process.stdout.write(JSON.stringify({ ok: true, target: targetKind, url: page.url }) + '\n');
   } finally {
@@ -526,6 +538,26 @@ async function cmdTriggerElement() {
   let workerCdp = null;
   try {
     await waitForPageReady(cdp, 'fixture');
+    const worker = await ensureLensTextWorker(state);
+    if (!worker) throw new Error('LensText service worker not found');
+    // Re-focus fixture tab in case waking the worker opened popup.html
+    await cdp.send('Page.bringToFront');
+    workerCdp = new CdpClient(worker.target.webSocketDebuggerUrl);
+    await workerCdp.connect();
+
+    // Ensure on-demand overlay-runtime.js is injected before dispatching contextmenu
+    const tabId = await workerCdp.eval(`(async () => {
+      let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      let tab = tabs[0];
+      if (!tab || tab.id === undefined) {
+        tabs = await chrome.tabs.query({ active: true });
+        tab = tabs[0];
+      }
+      if (!tab || tab.id === undefined) throw new Error('Active fixture tab not found');
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['overlay-runtime.js'] });
+      return tab.id;
+    })()`);
+
     const targetInfo = await cdp.eval(`(() => {
       const el = document.querySelector(${JSON.stringify(selector)});
       if (!el) return null;
@@ -544,6 +576,7 @@ async function cmdTriggerElement() {
       el.dispatchEvent(ev);
       return {
         tagName: el.tagName,
+        mediaType: el.tagName === 'VIDEO' ? 'video' : el.tagName === 'IMG' ? 'image' : undefined,
         srcUrl: el.currentSrc || el.src || undefined,
         rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
       };
@@ -553,28 +586,15 @@ async function cmdTriggerElement() {
       throw new Error(`Element not found: ${selector}`);
     }
 
-    const worker = await ensureLensTextWorker(state);
-    if (!worker) throw new Error('LensText service worker not found');
-    // Re-focus fixture tab in case waking the worker opened popup.html
-    await cdp.send('Page.bringToFront');
-    workerCdp = new CdpClient(worker.target.webSocketDebuggerUrl);
-    await workerCdp.connect();
-
     const dispatched = await workerCdp.eval(`(async () => {
-      let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-      let tab = tabs[0];
-      if (!tab || tab.id === undefined) {
-        tabs = await chrome.tabs.query({ active: true });
-        tab = tabs[0];
-      }
-      if (!tab || tab.id === undefined) throw new Error('Active fixture tab not found');
       const requestId = Date.now();
-      await chrome.tabs.sendMessage(tab.id, {
+      await chrome.tabs.sendMessage(${JSON.stringify(tabId)}, {
         type: 'LENSTEXT_START_ANALYSIS',
         requestId,
         srcUrl: ${JSON.stringify(targetInfo.srcUrl ?? null)} || undefined,
+        mediaType: ${JSON.stringify(targetInfo.mediaType ?? null)} || undefined,
       });
-      return { tabId: tab.id, requestId };
+      return { tabId: ${JSON.stringify(tabId)}, requestId };
     })()`);
 
     process.stdout.write(
