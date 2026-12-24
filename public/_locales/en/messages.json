@@ -4,16 +4,16 @@
     "description": "Extension description shown in the Chrome Web Store and chrome://extensions (max 132 characters)."
   },
   "commandCaptureRegion": {
-    "message": "Capture a screen region with LensText",
+    "message": "Capture a screen region with ClipLens",
     "description": "Description of the keyboard command on chrome://extensions/shortcuts."
   },
   "contextMenuSelectText": {
-    "message": "Select Text with LensText",
+    "message": "Select Text with ClipLens",
     "description": "Right-click context menu item shown on images and videos."
   },
   "popupSubtitle": {
     "message": "On-device OCR",
-    "description": "Subtitle under the LensText name in the popup header."
+    "description": "Subtitle under the ClipLens name in the popup header."
   },
   "statusIdle": {
     "message": "Idle",
@@ -236,7 +236,7 @@
     "description": "Tooltip of the overlay Select All button."
   },
   "overlayCloseAria": {
-    "message": "Close LensText overlay",
+    "message": "Close ClipLens overlay",
     "description": "Accessible name of the overlay close button."
   },
   "overlayCloseTitle": {

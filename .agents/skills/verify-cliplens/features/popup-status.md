@@ -7,15 +7,15 @@ Displays the on-device OCR engine backend (`Standby` until the engine initialize
 - `popup-idle-status`: On a fresh profile before any OCR run, the `Engine` row shows `Standby`, `Recognition` shows `EN · ZH · JA`, and `#packs-meta` shows `3 scripts offline`. The popup has no separate `Idle`/`Loading`/`Ready`/`Error` badge; failures appear in `#error-box` (`role="alert"`).
 - `popup-optional-packs`: The scrollable `#optional-pack-list` renders all 7 optional packs (`Korean`, `European (Latin)`, `Cyrillic`, `Arabic`, `Devanagari`, `Thai`, `Greek`) with size/language subtitles and `Install` / `Remove` buttons.
 - `popup-ready-after-ocr`: After running OCR on a fixture image, re-opening the popup (`$CTRL open popup`, which reloads an existing popup tab) shows `WebGPU` or `WASM` in the `Engine` row.
-- `popup-capture-region-btn`: Clicking **Capture Region** closes the popup and opens `#lenstext-marquee-root` on the active tab (per [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)).
+- `popup-capture-region-btn`: Clicking **Capture Region** closes the popup and opens `#cliplens-marquee-root` on the active tab (per [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)).
 
 ## How to get to it (user POV)
 
-1. Click the LensText toolbar icon in Chrome.
+1. Click the ClipLens toolbar icon in Chrome.
 2. Inspect the `Engine` (backend) row and `Recognition` (script pack) row.
 3. Click **Capture Region** to start ROI marquee capture on the active tab.
 
-## Driving it with control-lenstext
+## Driving it with control-cliplens
 
 Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"`.
 

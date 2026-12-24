@@ -3,10 +3,10 @@
     "message": "Camada de texto sob demanda para imagens da web, vídeos pausados e áreas da tela, com OCR WebGPU/WASM totalmente no seu dispositivo."
   },
   "commandCaptureRegion": {
-    "message": "Capturar uma área da tela com o LensText"
+    "message": "Capturar uma área da tela com o ClipLens"
   },
   "contextMenuSelectText": {
-    "message": "Selecionar texto com o LensText"
+    "message": "Selecionar texto com o ClipLens"
   },
   "popupSubtitle": {
     "message": "OCR no dispositivo"
@@ -189,7 +189,7 @@
     "message": "Selecionar todo o texto"
   },
   "overlayCloseAria": {
-    "message": "Fechar sobreposição do LensText"
+    "message": "Fechar sobreposição do ClipLens"
   },
   "overlayCloseTitle": {
     "message": "Fechar (Esc)"

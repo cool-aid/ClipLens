@@ -6,5 +6,5 @@ public/models/
 *.log
 .DS_Store
 .agents/skills/*
-!.agents/skills/verify-lenstext/
+!.agents/skills/verify-cliplens/
 demo-video

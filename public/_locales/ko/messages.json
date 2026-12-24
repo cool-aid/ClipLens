@@ -3,10 +3,10 @@
     "message": "웹페이지 이미지, 일시정지된 동영상, 화면 영역 위에 선택 가능한 텍스트 레이어를 표시합니다. OCR은 WebGPU/WASM으로 기기 안에서만 실행됩니다."
   },
   "commandCaptureRegion": {
-    "message": "LensText로 화면 영역 캡처"
+    "message": "ClipLens로 화면 영역 캡처"
   },
   "contextMenuSelectText": {
-    "message": "LensText로 텍스트 선택"
+    "message": "ClipLens로 텍스트 선택"
   },
   "popupSubtitle": {
     "message": "온디바이스 OCR"
@@ -189,7 +189,7 @@
     "message": "모든 텍스트 선택"
   },
   "overlayCloseAria": {
-    "message": "LensText 오버레이 닫기"
+    "message": "ClipLens 오버레이 닫기"
   },
   "overlayCloseTitle": {
     "message": "닫기(Esc)"

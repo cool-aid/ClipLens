@@ -3,10 +3,10 @@
     "message": "按需为网页图片、暂停的视频和屏幕区域叠加可选取的文字层，OCR 完全在本机通过 WebGPU/WASM 运行。"
   },
   "commandCaptureRegion": {
-    "message": "使用 LensText 截取屏幕区域"
+    "message": "使用 ClipLens 截取屏幕区域"
   },
   "contextMenuSelectText": {
-    "message": "使用 LensText 选取文字"
+    "message": "使用 ClipLens 选取文字"
   },
   "popupSubtitle": {
     "message": "本地 OCR"
@@ -189,7 +189,7 @@
     "message": "选择全部文字"
   },
   "overlayCloseAria": {
-    "message": "关闭 LensText 叠加层"
+    "message": "关闭 ClipLens 叠加层"
   },
   "overlayCloseTitle": {
     "message": "关闭（Esc）"

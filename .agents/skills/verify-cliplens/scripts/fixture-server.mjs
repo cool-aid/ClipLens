@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Disposable local HTTP fixture server for LensText verification.
+ * Disposable local HTTP fixture server for ClipLens verification.
  *
  * Serves:
  *   GET /health        -> { ok: true, pid, port }
@@ -21,7 +21,7 @@ const FIXTURE_HTML = `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>LensText Verification Fixture</title>
+    <title>ClipLens Verification Fixture</title>
     <style>
       * { box-sizing: border-box; }
       body {
@@ -67,7 +67,7 @@ const FIXTURE_HTML = `<!doctype html>
     </style>
   </head>
   <body>
-    <h1 style="margin:0 0 16px;font-size:20px;">LensText Verification Fixture</h1>
+    <h1 style="margin:0 0 16px;font-size:20px;">ClipLens Verification Fixture</h1>
     <div class="grid">
       <section>
         <h2>Primary Image Fixture (Path A)</h2>
@@ -87,7 +87,7 @@ const FIXTURE_HTML = `<!doctype html>
       </section>
     </div>
     <div id="outside-area" data-testid="outside-area">
-      Outside neutral area — clicking here must not dismiss an active LensText overlay.
+      Outside neutral area — clicking here must not dismiss an active ClipLens overlay.
     </div>
 
     <script>
@@ -114,7 +114,7 @@ const FIXTURE_HTML = `<!doctype html>
       ctx1.fillStyle = '#111827';
       ctx1.font = '700 68px Arial, Helvetica, sans-serif';
       ctx1.textBaseline = 'middle';
-      ctx1.fillText('LENSTEXT VERIFY', 52, 110);
+      ctx1.fillText('CLIPLENS VERIFY', 52, 110);
       ctx1.fillText('HELLO WORLD', 52, 220);
       document.getElementById('fixture-img-en').src = c1.toDataURL('image/png');
 
@@ -164,7 +164,7 @@ const FIXTURE_HTML = `<!doctype html>
         videoEl.play().catch(() => {});
       }
 
-      window.__lenstextFixtureReady = true;
+      window.__cliplensFixtureReady = true;
     </script>
   </body>
 </html>

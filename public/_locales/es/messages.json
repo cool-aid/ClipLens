@@ -3,10 +3,10 @@
     "message": "Capa de texto en vivo para imágenes web, vídeos en pausa y regiones de pantalla, con OCR WebGPU/WASM en tu dispositivo."
   },
   "commandCaptureRegion": {
-    "message": "Capturar una región de la pantalla con LensText"
+    "message": "Capturar una región de la pantalla con ClipLens"
   },
   "contextMenuSelectText": {
-    "message": "Seleccionar texto con LensText"
+    "message": "Seleccionar texto con ClipLens"
   },
   "popupSubtitle": {
     "message": "OCR en el dispositivo"
@@ -189,7 +189,7 @@
     "message": "Seleccionar todo el texto"
   },
   "overlayCloseAria": {
-    "message": "Cerrar la capa de LensText"
+    "message": "Cerrar la capa de ClipLens"
   },
   "overlayCloseTitle": {
     "message": "Cerrar (Esc)"

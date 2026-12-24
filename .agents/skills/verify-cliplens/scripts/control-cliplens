@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * control-lenstext: Verification harness CLI for the LensText Chrome MV3 extension.
+ * control-cliplens: Verification harness CLI for the ClipLens Chrome MV3 extension.
  *
  * Drives the real built extension (.output/chrome-mv3) in an isolated Chromium instance
  * (disposable user-data-dir + ephemeral CDP port + disposable local fixture server).
@@ -32,16 +32,16 @@ function hasFlag(flag) {
   return argv.includes(flag);
 }
 function getRunId() {
-  return getArg('--run-id', process.env.LENSTEXT_RUN_ID || 'default');
+  return getArg('--run-id', process.env.CLIPLENS_RUN_ID || 'default');
 }
 
-const TMP_BASE = process.env.LENSTEXT_VERIFY_TMPDIR || '/tmp';
+const TMP_BASE = process.env.CLIPLENS_VERIFY_TMPDIR || '/tmp';
 
 function getRunDir(runId) {
-  return path.join(TMP_BASE, `lenstext-verify-${runId}`);
+  return path.join(TMP_BASE, `cliplens-verify-${runId}`);
 }
 function getDefaultEvidenceDir(runId) {
-  return path.join(TMP_BASE, 'lenstext-verify-evidence', runId);
+  return path.join(TMP_BASE, 'cliplens-verify-evidence', runId);
 }
 function getStatePath(runId) {
   return path.join(getRunDir(runId), 'state.json');
@@ -51,7 +51,7 @@ function loadState(runId) {
   const statePath = getStatePath(runId);
   if (!fs.existsSync(statePath)) {
     throw new Error(
-      `No active run found at ${statePath}. Run "control-lenstext launch --run-id ${runId}" first.`,
+      `No active run found at ${statePath}. Run "control-cliplens launch --run-id ${runId}" first.`,
     );
   }
   return JSON.parse(fs.readFileSync(statePath, 'utf8'));
@@ -77,8 +77,8 @@ function sha256File(filePath) {
 }
 
 function findChromiumBinary() {
-  if (process.env.LENSTEXT_CHROME_BIN && fs.existsSync(process.env.LENSTEXT_CHROME_BIN)) {
-    return process.env.LENSTEXT_CHROME_BIN;
+  if (process.env.CLIPLENS_CHROME_BIN && fs.existsSync(process.env.CLIPLENS_CHROME_BIN)) {
+    return process.env.CLIPLENS_CHROME_BIN;
   }
 
   const cacheRoots = [
@@ -132,7 +132,7 @@ function findChromiumBinary() {
   }
 
   throw new Error(
-    'Could not locate Chromium / Google Chrome for Testing. Set LENSTEXT_CHROME_BIN=/path/to/chrome.',
+    'Could not locate Chromium / Google Chrome for Testing. Set CLIPLENS_CHROME_BIN=/path/to/chrome.',
   );
 }
 
@@ -214,7 +214,7 @@ async function listTargets(cdpPort) {
   return fetchJson(`http://127.0.0.1:${cdpPort}/json/list`);
 }
 
-async function findLensTextWorker(cdpPort, knownExtensionId = null) {
+async function findClipLensWorker(cdpPort, knownExtensionId = null) {
   const targets = await listTargets(cdpPort);
   const workers = targets.filter(
     (t) => t.type === 'service_worker' && typeof t.url === 'string' && t.url.endsWith('/background.js'),
@@ -229,9 +229,9 @@ async function findLensTextWorker(cdpPort, knownExtensionId = null) {
       await cdp.connect();
       const manifest = await cdp.eval(`(() => { const m = chrome.runtime.getManifest(); return { name: m?.name || '', short_name: m?.short_name || '' }; })()`);
       if (
-        manifest?.short_name === 'LensText' ||
-        manifest?.name === 'LensText' ||
-        manifest?.name?.startsWith('LensText')
+        manifest?.short_name === 'ClipLens' ||
+        manifest?.name === 'ClipLens' ||
+        manifest?.name?.startsWith('ClipLens')
       ) {
         return { target: w, extensionId: id };
       }
@@ -244,17 +244,17 @@ async function findLensTextWorker(cdpPort, knownExtensionId = null) {
   return null;
 }
 
-async function ensureLensTextWorker(state) {
-  const existing = await findLensTextWorker(state.cdpPort, state.extensionId);
+async function ensureClipLensWorker(state) {
+  const existing = await findClipLensWorker(state.cdpPort, state.extensionId);
   if (existing) return existing;
 
   // MV3 service workers suspend after ~30s of inactivity. Pinging
-  // LENSTEXT_GET_ENGINE_STATUS from popup.html wakes the worker without mutating state.
+  // CLIPLENS_GET_ENGINE_STATUS from popup.html wakes the worker without mutating state.
   const { cdp } = await findOrOpenPage(state, 'popup');
   try {
     await waitForPageReady(cdp, 'popup', 5000);
     await cdp.eval(
-      `chrome.runtime.sendMessage({ type: 'LENSTEXT_GET_ENGINE_STATUS' }).catch(() => null)`,
+      `chrome.runtime.sendMessage({ type: 'CLIPLENS_GET_ENGINE_STATUS' }).catch(() => null)`,
     );
   } finally {
     cdp.close();
@@ -262,7 +262,7 @@ async function ensureLensTextWorker(state) {
 
   const deadline = Date.now() + 5000;
   while (Date.now() < deadline) {
-    const woken = await findLensTextWorker(state.cdpPort, state.extensionId);
+    const woken = await findClipLensWorker(state.cdpPort, state.extensionId);
     if (woken) return woken;
     await sleep(100);
   }
@@ -292,7 +292,7 @@ async function waitForPageReady(cdp, targetKind, timeoutMs = 15000) {
   while (Date.now() < deadline) {
     const ready = await cdp.eval(
       targetKind === 'fixture'
-        ? `document.readyState === 'complete' && window.__lenstextFixtureReady === true`
+        ? `document.readyState === 'complete' && window.__cliplensFixtureReady === true`
         : `document.readyState === 'complete'`,
     );
     if (ready) return;
@@ -362,7 +362,7 @@ async function cmdLaunch() {
   const fixtureUrl = `http://127.0.0.1:${serverInfo.port}/fixture.html`;
   const healthUrl = `http://127.0.0.1:${serverInfo.port}/health`;
 
-  // 2. Start isolated Chromium with LensText loaded
+  // 2. Start isolated Chromium with ClipLens loaded
   const chromeBin = findChromiumBinary();
   const extPaths = [EXT_DIR];
   if (withTransMatrix) {
@@ -417,12 +417,12 @@ async function cmdLaunch() {
       throw new Error(`Chromium did not write DevToolsActivePort within 15s (see ${chromeLogPath})`);
     }
 
-    // Wait for LensText service worker registration
+    // Wait for ClipLens service worker registration
     let workerInfo = null;
     const swDeadline = Date.now() + 15000;
     while (Date.now() < swDeadline) {
       try {
-        workerInfo = await findLensTextWorker(cdpPort);
+        workerInfo = await findClipLensWorker(cdpPort);
         if (workerInfo) break;
       } catch {
         // retry
@@ -430,7 +430,7 @@ async function cmdLaunch() {
       await sleep(150);
     }
     if (!workerInfo) {
-      throw new Error(`LensText MV3 service worker did not register in CDP within 15s`);
+      throw new Error(`ClipLens MV3 service worker did not register in CDP within 15s`);
     }
 
     // Verify fixture server health
@@ -488,7 +488,7 @@ async function cmdDoctor() {
 
   if (checks.cdp_responsive) {
     try {
-      const worker = await ensureLensTextWorker(state);
+      const worker = await ensureClipLensWorker(state);
       checks.extension_service_worker = Boolean(
         worker && worker.extensionId === state.extensionId,
       );
@@ -512,7 +512,7 @@ async function cmdDoctor() {
 async function cmdOpen() {
   const targetKind = argv[1];
   if (targetKind !== 'popup' && targetKind !== 'fixture') {
-    throw new Error('Usage: control-lenstext open <popup|fixture> --run-id <id>');
+    throw new Error('Usage: control-cliplens open <popup|fixture> --run-id <id>');
   }
   const state = loadState(getRunId());
   const targetUrl = targetKind === 'popup' ? state.popupUrl : state.fixtureUrl;
@@ -539,15 +539,15 @@ async function cmdTriggerElement() {
   let workerCdp = null;
   try {
     await waitForPageReady(cdp, 'fixture');
-    const worker = await ensureLensTextWorker(state);
-    if (!worker) throw new Error('LensText service worker not found');
+    const worker = await ensureClipLensWorker(state);
+    if (!worker) throw new Error('ClipLens service worker not found');
     // Re-focus fixture tab in case waking the worker opened popup.html
     await cdp.send('Page.bringToFront');
     workerCdp = new CdpClient(worker.target.webSocketDebuggerUrl);
     await workerCdp.connect();
 
     // Ensure on-demand overlay-runtime.js is injected before dispatching contextmenu.
-    // Because LensText uses activeTab (no <all_urls> host permission), grant activeTab
+    // Because ClipLens uses activeTab (no <all_urls> host permission), grant activeTab
     // via the real capture-region keyboard shortcut if the runtime is not yet loaded.
     const tabId = await workerCdp.eval(`(async () => {
       let tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
@@ -562,7 +562,7 @@ async function cmdTriggerElement() {
 
     const hasRuntime = await workerCdp.eval(`(async () => {
       try {
-        await chrome.tabs.sendMessage(${JSON.stringify(tabId)}, { type: 'LENSTEXT_PING' });
+        await chrome.tabs.sendMessage(${JSON.stringify(tabId)}, { type: 'CLIPLENS_PING' });
         return true;
       } catch {
         return false;
@@ -591,7 +591,7 @@ async function cmdTriggerElement() {
       const deadline = Date.now() + 5000;
       let mounted = false;
       while (Date.now() < deadline) {
-        mounted = await cdp.eval(`Boolean(document.getElementById('lenstext-marquee-root'))`);
+        mounted = await cdp.eval(`Boolean(document.getElementById('cliplens-marquee-root'))`);
         if (mounted) break;
         await sleep(100);
       }
@@ -602,7 +602,7 @@ async function cmdTriggerElement() {
       await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
       const dismissDeadline = Date.now() + 3000;
       while (Date.now() < dismissDeadline) {
-        const stillThere = await cdp.eval(`Boolean(document.getElementById('lenstext-marquee-root'))`);
+        const stillThere = await cdp.eval(`Boolean(document.getElementById('cliplens-marquee-root'))`);
         if (!stillThere) break;
         await sleep(80);
       }
@@ -639,7 +639,7 @@ async function cmdTriggerElement() {
     const dispatched = await workerCdp.eval(`(async () => {
       const requestId = Date.now();
       await chrome.tabs.sendMessage(${JSON.stringify(tabId)}, {
-        type: 'LENSTEXT_START_ANALYSIS',
+        type: 'CLIPLENS_START_ANALYSIS',
         requestId,
         srcUrl: ${JSON.stringify(targetInfo.srcUrl ?? null)} || undefined,
         mediaType: ${JSON.stringify(targetInfo.mediaType ?? null)} || undefined,
@@ -754,7 +754,7 @@ async function cmdDragMarquee() {
 }
 
 async function cmdSelectText() {
-  const selector = getArg('--selector', '#lenstext-overlay-root .lenstext-line');
+  const selector = getArg('--selector', '#cliplens-overlay-root .cliplens-line');
   const state = loadState(getRunId());
   const { cdp } = await findOrOpenPage(state, 'fixture');
   try {
@@ -959,8 +959,8 @@ async function cmdWaitFor() {
           return document.querySelector(${JSON.stringify(absent)}) === null;
         }
         if (${JSON.stringify(overlayState)}) {
-          const root = document.getElementById('lenstext-overlay-root');
-          if (!root || root.getAttribute('data-lenstext-state') !== ${JSON.stringify(overlayState)}) {
+          const root = document.getElementById('cliplens-overlay-root');
+          if (!root || root.getAttribute('data-cliplens-state') !== ${JSON.stringify(overlayState)}) {
             return false;
           }
         }
@@ -1017,9 +1017,9 @@ async function cmdSnapshot() {
   try {
     await waitForPageReady(cdp, targetKind);
     const snap = await cdp.eval(`(() => {
-      const root = document.getElementById('lenstext-overlay-root');
+      const root = document.getElementById('cliplens-overlay-root');
       const lines = root
-        ? Array.from(root.querySelectorAll('.lenstext-line')).map((el) => ({
+        ? Array.from(root.querySelectorAll('.cliplens-line')).map((el) => ({
             text: el.textContent || '',
             orientation: el.dataset.orientation || 'horizontal',
             rect: el.getBoundingClientRect().toJSON(),
@@ -1032,7 +1032,7 @@ async function cmdSnapshot() {
         ariaLabel: b.getAttribute('aria-label'),
         hidden: b.hidden || getComputedStyle(b).display === 'none',
       }));
-      const statusEl = root?.querySelector('.lenstext-status');
+      const statusEl = root?.querySelector('.cliplens-status');
       const video = document.getElementById('fixture-video');
       const sel = window.getSelection();
       const tmHost = document.querySelector('transmatrix-ui');
@@ -1058,15 +1058,15 @@ async function cmdSnapshot() {
         overlay: root
           ? {
               parentId: root.parentElement?.id || root.parentElement?.tagName || null,
-              state: root.getAttribute('data-lenstext-state'),
-              requestId: root.getAttribute('data-lenstext-request-id'),
+              state: root.getAttribute('data-cliplens-state'),
+              requestId: root.getAttribute('data-cliplens-request-id'),
               rect: root.getBoundingClientRect().toJSON(),
               statusText: statusEl ? statusEl.textContent : null,
               lineCount: lines.length,
               lines,
             }
           : null,
-        marqueePresent: Boolean(document.getElementById('lenstext-marquee-root')),
+        marqueePresent: Boolean(document.getElementById('cliplens-marquee-root')),
         video: video instanceof HTMLVideoElement
           ? {
               paused: video.paused,
@@ -1176,7 +1176,7 @@ const handlers = {
 
 if (!cmd || !handlers[cmd]) {
   process.stderr.write(
-    `Usage: control-lenstext <${Object.keys(handlers).join('|')}> [options]\n`,
+    `Usage: control-cliplens <${Object.keys(handlers).join('|')}> [options]\n`,
   );
   process.exit(1);
 }

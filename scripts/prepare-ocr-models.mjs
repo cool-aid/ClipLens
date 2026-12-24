@@ -2,7 +2,7 @@
 /**
  * Downloads and stages PP-OCRv5 mobile ONNX models (text detection +
  * multilingual CJK/Latin recognition) and character dictionary into
- * `public/models/` for 100% offline on-device inference in LensText.
+ * `public/models/` for 100% offline on-device inference in ClipLens.
  *
  * Upstream models: PaddlePaddle PP-OCRv5 (Apache 2.0), ONNX conversions
  * distributed by RapidAI/RapidOCR v3.10.0.
@@ -140,7 +140,7 @@ async function downloadAsset(asset, destPath) {
 
   const response = await fetch(asset.url, {
     redirect: 'follow',
-    headers: { 'User-Agent': 'LensText-Model-Prep/0.1.0' },
+    headers: { 'User-Agent': 'ClipLens-Model-Prep/0.1.0' },
   });
 
   if (!response.ok || !response.body) {

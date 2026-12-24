@@ -3,10 +3,10 @@
     "message": "Выделяемый текст по запросу для изображений, видео на паузе и областей экрана. OCR (WebGPU/WASM) работает на устройстве."
   },
   "commandCaptureRegion": {
-    "message": "Захватить область экрана с помощью LensText"
+    "message": "Захватить область экрана с помощью ClipLens"
   },
   "contextMenuSelectText": {
-    "message": "Выделить текст с помощью LensText"
+    "message": "Выделить текст с помощью ClipLens"
   },
   "popupSubtitle": {
     "message": "OCR на устройстве"
@@ -189,7 +189,7 @@
     "message": "Выделить весь текст"
   },
   "overlayCloseAria": {
-    "message": "Закрыть слой LensText"
+    "message": "Закрыть слой ClipLens"
   },
   "overlayCloseTitle": {
     "message": "Закрыть (Esc)"

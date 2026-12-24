@@ -3,10 +3,10 @@
     "message": "Webページの画像、一時停止した動画、画面の任意の範囲に、選択できる文字レイヤーを表示します。OCRはWebGPU/WASMで完全にデバイス上で実行されます。"
   },
   "commandCaptureRegion": {
-    "message": "LensTextで画面の範囲をキャプチャ"
+    "message": "ClipLensで画面の範囲をキャプチャ"
   },
   "contextMenuSelectText": {
-    "message": "LensTextでテキストを選択"
+    "message": "ClipLensでテキストを選択"
   },
   "popupSubtitle": {
     "message": "オンデバイスOCR"
@@ -189,7 +189,7 @@
     "message": "すべてのテキストを選択"
   },
   "overlayCloseAria": {
-    "message": "LensTextオーバーレイを閉じる"
+    "message": "ClipLensオーバーレイを閉じる"
   },
   "overlayCloseTitle": {
     "message": "閉じる（Esc）"

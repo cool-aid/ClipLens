@@ -3,10 +3,10 @@
     "message": "Calque de texte à la demande sur les images web, vidéos en pause et zones d’écran, avec un OCR WebGPU/WASM entièrement local."
   },
   "commandCaptureRegion": {
-    "message": "Capturer une zone de l’écran avec LensText"
+    "message": "Capturer une zone de l’écran avec ClipLens"
   },
   "contextMenuSelectText": {
-    "message": "Sélectionner le texte avec LensText"
+    "message": "Sélectionner le texte avec ClipLens"
   },
   "popupSubtitle": {
     "message": "OCR sur l’appareil"
@@ -189,7 +189,7 @@
     "message": "Sélectionner tout le texte"
   },
   "overlayCloseAria": {
-    "message": "Fermer la couche LensText"
+    "message": "Fermer la couche ClipLens"
   },
   "overlayCloseTitle": {
     "message": "Fermer (Échap)"

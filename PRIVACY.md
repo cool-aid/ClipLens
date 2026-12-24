@@ -1,16 +1,16 @@
-# Privacy Policy for LensText
+# Privacy Policy for ClipLens
 
 **Last updated:** December 22, 2026
 
-**LensText** is a privacy-first browser extension that adds an on-demand Live Text overlay to webpage images, paused video frames, and user-selected screen regions using on-device optical character recognition (OCR).
+**ClipLens** is a privacy-first browser extension that adds an on-demand Live Text overlay to webpage images, paused video frames, and user-selected screen regions using on-device optical character recognition (OCR).
 
 ## 1. Data Collection
 
-LensText does **not** collect, sell, transmit, or store personal data on any developer-operated server. It contains no analytics, telemetry, tracking scripts, or advertisements.
+ClipLens does **not** collect, sell, transmit, or store personal data on any developer-operated server. It contains no analytics, telemetry, tracking scripts, or advertisements.
 
 ## 2. How Webpage Content Is Processed
 
-When you explicitly trigger LensText (via the context menu, toolbar popup, or keyboard shortcut):
+When you explicitly trigger ClipLens (via the context menu, toolbar popup, or keyboard shortcut):
 
 - **Images and paused video frames** are read locally or captured via the browser's `activeTab` / `captureVisibleTab` API.
 - **Screen-region captures** crop only the visible region you select.
@@ -19,18 +19,18 @@ When you explicitly trigger LensText (via the context menu, toolbar popup, or ke
 
 ## 3. Local Storage
 
-LensText stores only minimal settings and optional offline resources on your device:
+ClipLens stores only minimal settings and optional offline resources on your device:
 
 - **UI language preference** in browser extension storage (`storage` API).
-- **Optional Korean OCR language pack** (when installed by you) in the extension's local `IndexedDB` (`lenstext-models`).
+- **Optional Korean OCR language pack** (when installed by you) in the extension's local `IndexedDB` (`cliplens-models`).
 
 ## 4. Optional Network Requests & Third Parties
 
-By default, LensText makes **no external network requests**.
+By default, ClipLens makes **no external network requests**.
 
 If you choose to install the optional **Korean** OCR language pack in the popup:
 
-- LensText downloads only static model files (`rec.onnx` and `dict.txt`) over **HTTPS (TLS)** from Hugging Face.
+- ClipLens downloads only static model files (`rec.onnx` and `dict.txt`) over **HTTPS (TLS)** from Hugging Face.
 - No webpage content, images, recognized text, or personal identifiers are sent with this request.
 - Hugging Face's own privacy policy applies to the HTTPS download request itself.
 
@@ -42,8 +42,8 @@ If you choose to install the optional **Korean** OCR language pack in the popup:
 
 ## 6. User Controls & Data Deletion
 
-- You can remove the optional Korean OCR model at any time by clicking **Remove** in the LensText popup.
-- Uninstalling LensText removes all locally stored preferences and model files.
+- You can remove the optional Korean OCR model at any time by clicking **Remove** in the ClipLens popup.
+- Uninstalling ClipLens removes all locally stored preferences and model files.
 
 ## 7. Changes to This Policy
 
@@ -53,4 +53,4 @@ Updates to this privacy policy will be reflected in this document with an update
 
 If you have questions about this privacy policy, please contact the developer at:
 
-- **Issues / Repository:** [https://github.com/cool-aid/LensText/issues](https://github.com/cool-aid/LensText/issues)
+- **Issues / Repository:** [https://github.com/cool-aid/ClipLens/issues](https://github.com/cool-aid/ClipLens/issues)

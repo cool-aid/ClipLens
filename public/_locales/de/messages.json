@@ -3,10 +3,10 @@
     "message": "Live-Text-Ebene auf Abruf für Webbilder, pausierte Videos und Bildschirmbereiche – mit OCR (WebGPU/WASM) komplett auf deinem Gerät."
   },
   "commandCaptureRegion": {
-    "message": "Bildschirmbereich mit LensText aufnehmen"
+    "message": "Bildschirmbereich mit ClipLens aufnehmen"
   },
   "contextMenuSelectText": {
-    "message": "Text mit LensText auswählen"
+    "message": "Text mit ClipLens auswählen"
   },
   "popupSubtitle": {
     "message": "OCR auf dem Gerät"
@@ -189,7 +189,7 @@
     "message": "Gesamten Text auswählen"
   },
   "overlayCloseAria": {
-    "message": "LensText-Ebene schließen"
+    "message": "ClipLens-Ebene schließen"
   },
   "overlayCloseTitle": {
     "message": "Schließen (Esc)"

@@ -1,4 +1,4 @@
-# LensText — On-Demand Live Text Overlay Chrome Extension
+# ClipLens — On-Demand Live Text Overlay Chrome Extension
 
 ## Problem Statement
 
@@ -6,40 +6,40 @@ Text embedded inside webpage images—such as screenshots, infographics, manga p
 
 ## Solution
 
-**LensText** is a standalone, privacy-first Chrome Manifest V3 extension that adds an on-demand Live Text / Image Analysis Overlay to any webpage image via a right-click context menu item. When triggered on an image, LensText acquires the image bytes in a CORS-safe manner without requiring broad `<all_urls>` host permissions, runs fully on-device two-stage scene text spotting (text detection + text recognition) with layout analysis and reading-order sorting via WebGPU (with automatic WASM fallback) inside an offscreen document, and mounts a dismissible, transparent text layer directly in the page's light DOM. The text layer maps normalized bounding boxes through the image's rendered CSS box (respecting `object-fit` and `object-position`) and stays synchronized via `ResizeObserver` and viewport/scroll tracking, enabling native drag-selection, copy, and seamless interoperability with third-party selection-based extensions such as TransMatrix.
+**ClipLens** is a standalone, privacy-first Chrome Manifest V3 extension that adds an on-demand Live Text / Image Analysis Overlay to any webpage image via a right-click context menu item. When triggered on an image, ClipLens acquires the image bytes in a CORS-safe manner without requiring broad `<all_urls>` host permissions, runs fully on-device two-stage scene text spotting (text detection + text recognition) with layout analysis and reading-order sorting via WebGPU (with automatic WASM fallback) inside an offscreen document, and mounts a dismissible, transparent text layer directly in the page's light DOM. The text layer maps normalized bounding boxes through the image's rendered CSS box (respecting `object-fit` and `object-position`) and stays synchronized via `ResizeObserver` and viewport/scroll tracking, enabling native drag-selection, copy, and seamless interoperability with third-party selection-based extensions such as TransMatrix.
 
 ## User Stories
 
-1. As a browser user, I want to right-click any `<img>` element on a webpage and choose a "Select Text with LensText" context menu option, so that I can extract and select text from that image on demand without cluttering pages I am not analyzing.
-2. As a browser user, I want LensText to accurately track the exact `<img>` element I right-clicked—even when multiple images share the same URL or are inside `<picture>`/`srcset` containers—so that the overlay mounts over the exact image I intended.
-3. As a privacy-conscious user, I want LensText to require minimal Chrome permissions (`activeTab`, `contextMenus`, `offscreen`) with no broad `<all_urls>` host permission, so that the extension does not have blanket access to all sites I visit.
-4. As a browser user, I want LensText to extract same-origin, CORS-enabled, `blob:`, and `data:` images at their full natural resolution, so that OCR accuracy is maximized even when an image is scaled down on the page.
-5. As a browser user, I want LensText to automatically fall back to capturing and cropping the visible tab when a cross-origin image blocks direct byte fetching, so that I never hit dead-end tainted-canvas errors on third-party images.
+1. As a browser user, I want to right-click any `<img>` element on a webpage and choose a "Select Text with ClipLens" context menu option, so that I can extract and select text from that image on demand without cluttering pages I am not analyzing.
+2. As a browser user, I want ClipLens to accurately track the exact `<img>` element I right-clicked—even when multiple images share the same URL or are inside `<picture>`/`srcset` containers—so that the overlay mounts over the exact image I intended.
+3. As a privacy-conscious user, I want ClipLens to require minimal Chrome permissions (`activeTab`, `contextMenus`, `offscreen`) with no broad `<all_urls>` host permission, so that the extension does not have blanket access to all sites I visit.
+4. As a browser user, I want ClipLens to extract same-origin, CORS-enabled, `blob:`, and `data:` images at their full natural resolution, so that OCR accuracy is maximized even when an image is scaled down on the page.
+5. As a browser user, I want ClipLens to automatically fall back to capturing and cropping the visible tab when a cross-origin image blocks direct byte fetching, so that I never hit dead-end tainted-canvas errors on third-party images.
 6. As a browser user on a high-DPI (Retina) display, I want the visible-tab capture fallback to account for `devicePixelRatio` and viewport intersection, so that cropped image regions remain sharp and coordinates align accurately with the image.
 7. As a browser user, I want all OCR inference to run 100% on-device using WebGPU when available and seamlessly fall back to WASM when WebGPU is unavailable, so that my images never leave my machine and inference stays fast across hardware.
-8. As a browser user, I want LensText's OCR models and runtime assets bundled into the built extension so that it works completely offline on first use without waiting for external CDN downloads.
-9. As a multilingual reader, I want LensText to recognize English/Latin, Chinese, Japanese, and Korean text out of the box in a single pass, so that I can select and translate mixed-script images without manually switching language packs.
-10. As a browser user reading tilted labels, book covers, or angled signage, I want LensText to detect rotated text regions via 4-point quads and orient the selectable text spans to match, so that selection highlights align with angled text.
-11. As a reader of Japanese or Chinese vertical layouts (such as manga, books, or posters), I want LensText to recognize vertical text columns and render them with vertical writing mode (`writing-mode: vertical-rl`) in the proper right-to-left column reading order, so that dragging vertically selects text naturally.
-12. As a browser user reading multi-column screenshots or complex layouts, I want LensText to perform layout analysis and reading-order sorting across blocks and lines, so that dragging across lines or paragraphs copies coherent text in the expected reading sequence.
+8. As a browser user, I want ClipLens's OCR models and runtime assets bundled into the built extension so that it works completely offline on first use without waiting for external CDN downloads.
+9. As a multilingual reader, I want ClipLens to recognize English/Latin, Chinese, Japanese, and Korean text out of the box in a single pass, so that I can select and translate mixed-script images without manually switching language packs.
+10. As a browser user reading tilted labels, book covers, or angled signage, I want ClipLens to detect rotated text regions via 4-point quads and orient the selectable text spans to match, so that selection highlights align with angled text.
+11. As a reader of Japanese or Chinese vertical layouts (such as manga, books, or posters), I want ClipLens to recognize vertical text columns and render them with vertical writing mode (`writing-mode: vertical-rl`) in the proper right-to-left column reading order, so that dragging vertically selects text naturally.
+12. As a browser user reading multi-column screenshots or complex layouts, I want ClipLens to perform layout analysis and reading-order sorting across blocks and lines, so that dragging across lines or paragraphs copies coherent text in the expected reading sequence.
 13. As a browser user, I want to drag-select individual characters, words, or multi-line passages directly over the image using standard browser text selection and copy them with Ctrl/Cmd+C, so that image text behaves just like native webpage text.
-14. As a user of TransMatrix and other selection-based extensions, I want LensText's transparent text layer to be mounted in the page's light DOM (not inside a Shadow Root), so that `window.getSelection().getRangeAt(0)` and `range.getBoundingClientRect()` work seamlessly without any tight coupling or special integration code.
-15. As a user of TransMatrix, I want LensText's overlay z-index to sit cleanly below TransMatrix's maximum z-index layer and never dismiss on outside clicks, so that clicking TransMatrix's floating trigger or translation popup never closes the text layer or clears my selection.
+14. As a user of TransMatrix and other selection-based extensions, I want ClipLens's transparent text layer to be mounted in the page's light DOM (not inside a Shadow Root), so that `window.getSelection().getRangeAt(0)` and `range.getBoundingClientRect()` work seamlessly without any tight coupling or special integration code.
+15. As a user of TransMatrix, I want ClipLens's overlay z-index to sit cleanly below TransMatrix's maximum z-index layer and never dismiss on outside clicks, so that clicking TransMatrix's floating trigger or translation popup never closes the text layer or clears my selection.
 16. As a browser user viewing responsive pages or images styled with `object-fit` (`contain`, `cover`, `fill`, `none`, `scale-down`) and `object-position`, I want the selectable text boxes to map accurately from natural image coordinates into the actual rendered image content box, so that text alignment stays pixel-accurate regardless of aspect ratio or cropping.
 17. As a browser user who resizes the browser window, zooms, or scrolls a page while an overlay is active, I want the overlay to stay aligned with the target image via `ResizeObserver` and scroll/resize synchronization, so that text boxes never drift away from the image pixels.
 18. As a browser user viewing images inside flexbox/grid layouts, React/Vue apps, or `<a>` link wrappers, I want the overlay mounted as a `position: fixed` portal on `document.body` without mutating the image's parent DOM, so that host page styling and frameworks are never broken and dragging over a linked image does not accidentally navigate away.
 19. As a browser user, I want to see a subtle loading indicator over the image while on-device OCR is running, so that I know analysis is in progress.
 20. As a browser user, I want to see a brief, clear status notice if no text is detected in the image or if capture/inference fails, so that I understand why no selectable text appeared.
 21. As a browser user, I want a minimalist floating Close (`×`) button on the active overlay and support for pressing `Escape` to dismiss it, so that I can return to normal image interaction immediately without UI clutter.
-22. As a browser user, I want triggering LensText on a new image to automatically replace any previously active overlay on the same page, so that only one image overlay is active at a time.
+22. As a browser user, I want triggering ClipLens on a new image to automatically replace any previously active overlay on the same page, so that only one image overlay is active at a time.
 23. As a browser user, I want the overlay to automatically clean up if the underlying `<img>` element is removed from the DOM (for example during SPA navigation or carousel updates), so that orphaned overlays are never left floating on the page.
-24. As a browser user, I want to click the LensText toolbar icon to see a minimal status popup displaying the active inference backend (WebGPU or WASM), model load status, and a concise usage tip, so that I can verify the extension is ready and know how to trigger it.
-25. As a developer maintaining LensText, I want automated setup scripts that download and stage the ONNX Runtime Web assets and PP-OCRv4/v5 ONNX models into gitignored build assets, so that the git repository stays lightweight while production builds are 100% self-contained.
+24. As a browser user, I want to click the ClipLens toolbar icon to see a minimal status popup displaying the active inference backend (WebGPU or WASM), model load status, and a concise usage tip, so that I can verify the extension is ready and know how to trigger it.
+25. As a developer maintaining ClipLens, I want automated setup scripts that download and stage the ONNX Runtime Web assets and PP-OCRv4/v5 ONNX models into gitignored build assets, so that the git repository stays lightweight while production builds are 100% self-contained.
 
 ## Implementation Decisions
 
 ### Project & Build Architecture
-- **Extension Name & Workspace**: **LensText**, implemented as a standalone Chrome Manifest V3 extension in the `LensText` workspace directory.
+- **Extension Name & Workspace**: **ClipLens**, implemented as a standalone Chrome Manifest V3 extension in the `ClipLens` workspace directory.
 - **Tooling Stack**: WXT + TypeScript + Vitest + `onnxruntime-web` (`onnxruntime-web/webgpu`), mirroring TransMatrix's extension build conventions. The light-DOM overlay and minimal status popup use lightweight vanilla TypeScript/DOM with zero UI framework overhead on host pages.
 - **Asset Preparation**: Two build-time preparation scripts (mirroring TransMatrix's `prepare:ort` pattern) stage:
   1. `onnxruntime-web` WASM/JSEP runtime binaries into extension public assets.
@@ -75,7 +75,7 @@ Text embedded inside webpage images—such as screenshots, infographics, manga p
    - Toolbar action popup queries the background service worker for live offscreen engine status and displays:
      - Active execution backend (`WebGPU` / `WASM` / `Not initialized yet`).
      - Model load state (`Ready`, `Loading`, `Idle`, or error message).
-     - A concise one-line usage tip ("Right-click any image → Select Text with LensText").
+     - A concise one-line usage tip ("Right-click any image → Select Text with ClipLens").
 
 ## Testing Decisions
 
@@ -85,13 +85,13 @@ Text embedded inside webpage images—such as screenshots, infographics, manga p
 
 ### Testing Seams
 1. **Primary Seam — Built Extension E2E (Real Chromium + Playwright)**
-   - Highest-level seam covering the complete user-facing flow in an isolated Chromium instance loading the real built LensText extension:
+   - Highest-level seam covering the complete user-facing flow in an isolated Chromium instance loading the real built ClipLens extension:
      - Context-menu activation on same-origin, `data:`/`blob:`, and cross-origin (CORS-blocked `captureVisibleTab` fallback) fixture images.
      - Real on-device ONNX inference producing selectable text for English/Latin, CJK (horizontal and vertical), and rotated text fixture images.
      - Verification of `object-fit` (`contain`, `cover`, `fill`) alignment and dynamic `ResizeObserver` resync when the image resizes.
      - Verification of native mouse drag-selection yielding valid `window.getSelection().getRangeAt(0)` text and bounding rects in the light DOM.
      - Verification of single-overlay replacement, `Escape` / Close (`×`) dismissal, DOM-removal auto-cleanup, and minimal status popup output.
-     - **TransMatrix Interop Verification**: loads both built LensText and built TransMatrix side-by-side in Chromium, triggers LensText on an image, drags a selection over the transparent light-DOM text layer, and confirms TransMatrix detects the selection and renders its floating trigger on top without LensText dismissing.
+     - **TransMatrix Interop Verification**: loads both built ClipLens and built TransMatrix side-by-side in Chromium, triggers ClipLens on an image, drags a selection over the transparent light-DOM text layer, and confirms TransMatrix detects the selection and renders its floating trigger on top without ClipLens dismissing.
 2. **Secondary Seam — Pure OCR Post-Processing & Geometry Core (Vitest)**
    - Fast, deterministic unit tests requiring no browser or ONNX model weights, exercising two clean module boundaries:
      - **OCR Post-Processing & Layout Seam**: given synthetic detector probability maps and recognizer CTC logits, asserts normalized `lines` and derived `words` bboxes, quad angle extraction, vertical CJK detection, and multi-column/vertical reading-order sorting.
@@ -114,6 +114,6 @@ Text embedded inside webpage images—such as screenshots, infographics, manga p
 
 ## Further Notes
 
-- **TransMatrix Layering Synergy**: TransMatrix renders its floating trigger and translation window at `z-index: 2147483647`. Pinning LensText's light-DOM portal at `z-index: 2147483640` guarantees TransMatrix UI always stacks cleanly above LensText without any explicit integration.
+- **TransMatrix Layering Synergy**: TransMatrix renders its floating trigger and translation window at `z-index: 2147483647`. Pinning ClipLens's light-DOM portal at `z-index: 2147483640` guarantees TransMatrix UI always stacks cleanly above ClipLens without any explicit integration.
 - **Why Light DOM Matters**: Chrome's `window.getSelection().getRangeAt(0)` collapses or fails to expose inner text ranges cleanly across Shadow DOM boundaries for third-party extensions listening on `window` `mouseup` and `document` `selectionchange`. Keeping the text layer in the light DOM ensures universal compatibility with TransMatrix and any other selection-based extension.
 - **Model Attribution & Licensing**: PP-OCRv4/v5 models are released under Apache 2.0 by PaddlePaddle; the setup script and repository README should document exact upstream model sources, checksums, and Apache 2.0 attribution.

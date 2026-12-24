@@ -1,12 +1,12 @@
 import { OcrEngine } from '../../lib/ocr/engine';
-import type { LensTextMessage, OffscreenOcrResponse } from '../../lib/protocol';
+import type { ClipLensMessage, OffscreenOcrResponse } from '../../lib/protocol';
 
 const engine = new OcrEngine();
 
 chrome.runtime.onMessage.addListener(
-  (message: LensTextMessage, _sender, sendResponse: (res: OffscreenOcrResponse) => void): boolean | void => {
+  (message: ClipLensMessage, _sender, sendResponse: (res: OffscreenOcrResponse) => void): boolean | void => {
     if (!message || typeof message !== 'object') return;
-    if (message.type === 'LENSTEXT_OFFSCREEN_GET_STATUS') {
+    if (message.type === 'CLIPLENS_OFFSCREEN_GET_STATUS') {
       sendResponse({ ok: true, status: engine.getStatus() });
       return;
     }
@@ -14,11 +14,11 @@ chrome.runtime.onMessage.addListener(
     const replyErr = (err: unknown) =>
       sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err), status: engine.getStatus() });
 
-    if (message.type === 'LENSTEXT_OFFSCREEN_SYNC_PACKS') {
+    if (message.type === 'CLIPLENS_OFFSCREEN_SYNC_PACKS') {
       engine.syncOptionalPacks().then((status) => sendResponse({ ok: true, status }), replyErr);
       return true;
     }
-    if (message.type === 'LENSTEXT_OFFSCREEN_RUN_OCR') {
+    if (message.type === 'CLIPLENS_OFFSCREEN_RUN_OCR') {
       engine
         .runOcr({
           imageDataUrl: message.imageDataUrl,

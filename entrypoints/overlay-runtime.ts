@@ -4,7 +4,7 @@ import { computeRoiViewportCropMapping, computeViewportCropMapping } from '../li
 import { initUiLanguage, type MessageKey } from '../lib/i18n';
 import { OverlayController } from '../lib/overlay/controller';
 import { MarqueeController } from '../lib/overlay/marquee';
-import type { LensTextMessage } from '../lib/protocol';
+import type { ClipLensMessage } from '../lib/protocol';
 import type { MediaTargetElement } from '../lib/types';
 
 const isMedia = (n: unknown): n is MediaTargetElement => n instanceof HTMLImageElement || n instanceof HTMLVideoElement;
@@ -107,9 +107,9 @@ export function findMediaBySrcUrl(
 }
 
 export default defineUnlistedScript(() => {
-  const win = window as Window & { __lenstextContentInitialized?: boolean };
-  if (win.__lenstextContentInitialized) return;
-  win.__lenstextContentInitialized = true;
+  const win = window as Window & { __cliplensContentInitialized?: boolean };
+  if (win.__cliplensContentInitialized) return;
+  win.__cliplensContentInitialized = true;
 
   const overlay = new OverlayController();
   const marquee = new MarqueeController();
@@ -168,12 +168,12 @@ export default defineUnlistedScript(() => {
     if (direct.ok) {
       try {
         await chrome.runtime.sendMessage({
-          type: 'LENSTEXT_ACQUIRED_DIRECT',
+          type: 'CLIPLENS_ACQUIRED_DIRECT',
           requestId,
           dataUrl: direct.dataUrl,
           naturalWidth: direct.naturalWidth,
           naturalHeight: direct.naturalHeight,
-        } satisfies LensTextMessage);
+        } satisfies ClipLensMessage);
       } catch (err) {
         if (!isStale()) showErr(requestId, err, 'errSendImageFailed');
       }
@@ -201,11 +201,11 @@ export default defineUnlistedScript(() => {
       await waitTwoFrames();
       if (isStale()) return;
       await chrome.runtime.sendMessage({
-        type: 'LENSTEXT_REQUEST_TAB_CAPTURE',
+        type: 'CLIPLENS_REQUEST_TAB_CAPTURE',
         requestId,
         metrics,
         cropMapping,
-      } satisfies LensTextMessage);
+      } satisfies ClipLensMessage);
     } catch (err) {
       if (!isStale()) showErr(requestId, err, 'errRequestCaptureFailed');
     } finally {
@@ -215,11 +215,11 @@ export default defineUnlistedScript(() => {
 
   chrome.runtime.onMessage.addListener((raw: unknown) => {
     if (!raw || typeof raw !== 'object') return;
-    const msg = raw as LensTextMessage;
+    const msg = raw as ClipLensMessage;
 
-    if (msg.type === 'LENSTEXT_START_ANALYSIS') {
+    if (msg.type === 'CLIPLENS_START_ANALYSIS') {
       void handleStartAnalysis(msg.requestId, msg.srcUrl, msg.mediaType);
-    } else if (msg.type === 'LENSTEXT_TOGGLE_ROI_MARQUEE') {
+    } else if (msg.type === 'CLIPLENS_TOGGLE_ROI_MARQUEE') {
       if (window !== window.top) return;
       if (marquee.isActive()) {
         marquee.cancel();
@@ -242,11 +242,11 @@ export default defineUnlistedScript(() => {
           let res: { ok?: boolean; error?: string } | undefined;
           try {
             res = (await chrome.runtime.sendMessage({
-              type: 'LENSTEXT_REQUEST_TAB_CAPTURE',
+              type: 'CLIPLENS_REQUEST_TAB_CAPTURE',
               requestId: msg.requestId,
               metrics: payload.metrics,
               cropMapping: payload.cropMapping,
-            } satisfies LensTextMessage)) as { ok?: boolean; error?: string } | undefined;
+            } satisfies ClipLensMessage)) as { ok?: boolean; error?: string } | undefined;
           } catch (err) {
             if (activeRequestId === msg.requestId) {
               overlay.startLoadingRoi(payload.metrics.contentBox, msg.requestId);
@@ -263,7 +263,7 @@ export default defineUnlistedScript(() => {
           }
         },
       });
-    } else if (msg.type === 'LENSTEXT_ANALYSIS_RESULT' && msg.requestId === activeRequestId) {
+    } else if (msg.type === 'CLIPLENS_ANALYSIS_RESULT' && msg.requestId === activeRequestId) {
       if (msg.ok) overlay.renderResult(msg.requestId, msg.result);
       else if (msg.error) overlay.showNotice(msg.requestId, msg.error, 'error');
       else overlay.showNoticeKey(msg.requestId, 'errOcrFailed', 'error');

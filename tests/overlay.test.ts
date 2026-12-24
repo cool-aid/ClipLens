@@ -139,30 +139,30 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
 
     controller.startLoading(img, 1);
     const root = document.getElementById(OVERLAY_ROOT_ID)!;
-    const selectAllBtn = root.querySelector('.lenstext-select-all') as HTMLButtonElement;
-    const closeBtn = root.querySelector('.lenstext-close') as HTMLButtonElement;
+    const selectAllBtn = root.querySelector('.cliplens-select-all') as HTMLButtonElement;
+    const closeBtn = root.querySelector('.cliplens-close') as HTMLButtonElement;
 
-    expect(root.getAttribute('data-lenstext-state')).toBe('loading');
+    expect(root.getAttribute('data-cliplens-state')).toBe('loading');
     expect(selectAllBtn.hidden).toBe(true);
     expect(closeBtn.hidden).toBe(false);
 
     // Empty result keeps Select All hidden
     controller.renderResult(1, makeOcrResult([]));
-    expect(root.getAttribute('data-lenstext-state')).toBe('empty');
+    expect(root.getAttribute('data-cliplens-state')).toBe('empty');
     expect(selectAllBtn.hidden).toBe(true);
 
     // Error notice keeps Select All hidden
     controller.showNotice(1, 'OCR failed', 'error');
-    expect(root.getAttribute('data-lenstext-state')).toBe('error');
+    expect(root.getAttribute('data-cliplens-state')).toBe('error');
     expect(selectAllBtn.hidden).toBe(true);
 
     // Ready result with >= 1 lines reveals Select All
     controller.renderResult(1, makeOcrResult(['Hello world', 'Line two']));
-    expect(root.getAttribute('data-lenstext-state')).toBe('ready');
+    expect(root.getAttribute('data-cliplens-state')).toBe('ready');
     expect(selectAllBtn.hidden).toBe(false);
   });
 
-  it('clicking Select All selects all .lenstext-line text, excludes chrome, guards mousedown, and fires selectionchange', () => {
+  it('clicking Select All selects all .cliplens-line text, excludes chrome, guards mousedown, and fires selectionchange', () => {
     const img = document.createElement('img');
     Object.defineProperty(img, 'naturalWidth', { value: 400, configurable: true });
     Object.defineProperty(img, 'naturalHeight', { value: 300, configurable: true });
@@ -173,7 +173,7 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
     controller.renderResult(7, makeOcrResult(['Alpha line', 'Beta line']));
 
     const root = document.getElementById(OVERLAY_ROOT_ID)!;
-    const selectAllBtn = root.querySelector('.lenstext-select-all') as HTMLButtonElement;
+    const selectAllBtn = root.querySelector('.cliplens-select-all') as HTMLButtonElement;
 
     // mousedown must be defaultPrevented and stopped from propagating
     let hostSawMouseDown = false;
@@ -262,14 +262,14 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
 
     const root = document.getElementById(OVERLAY_ROOT_ID)!;
     expect(root.parentElement).toBe(fsHost);
-    expect(root.getAttribute('data-lenstext-mode')).toBe('roi');
+    expect(root.getAttribute('data-cliplens-mode')).toBe('roi');
     expect(root.style.left).toBe('50px');
     expect(root.style.top).toBe('60px');
     expect(root.style.width).toBe('200px');
     expect(root.style.height).toBe('120px');
 
     controller.renderResult(99, makeOcrResult(['ROI text'], 200, 120));
-    const selectAllBtn = root.querySelector('.lenstext-select-all') as HTMLButtonElement;
+    const selectAllBtn = root.querySelector('.cliplens-select-all') as HTMLButtonElement;
     expect(selectAllBtn.hidden).toBe(false);
 
     // Exiting fullscreen dismisses the ROI overlay cleanly (browser consumes Esc on fullscreen exit)
@@ -434,12 +434,12 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
     controller.setHiddenForCapture(true);
     expect(root.style.visibility).toBe('hidden');
     expect(root.style.pointerEvents).toBe('none');
-    expect(root.getAttribute('data-lenstext-capture-hidden')).toBe('true');
+    expect(root.getAttribute('data-cliplens-capture-hidden')).toBe('true');
 
     controller.setHiddenForCapture(false);
     expect(root.style.visibility).toBe('');
     expect(root.style.pointerEvents).toBe('');
-    expect(root.hasAttribute('data-lenstext-capture-hidden')).toBe(false);
+    expect(root.hasAttribute('data-cliplens-capture-hidden')).toBe(false);
   });
 
   it('does not override inline left/top positioning with inset: auto !important', () => {
@@ -449,7 +449,7 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
   });
 
   it('keeps ::selection separate from vendor pseudo-elements so Chrome does not drop the rule', () => {
-    expect(OVERLAY_STYLES).toMatch(/\.lenstext-line::selection\s*\{/);
+    expect(OVERLAY_STYLES).toMatch(/\.cliplens-line::selection\s*\{/);
     expect(OVERLAY_STYLES).not.toMatch(/::selection\s*,.*::-moz-selection/);
   });
 
@@ -461,19 +461,19 @@ describe('OverlayController Select All, video invalidation, ROI, and fullscreen'
     document.body.appendChild(img);
 
     controller.startLoading(img, 11);
-    expect(document.getElementById(OVERLAY_ROOT_ID)?.getAttribute('data-lenstext-mode')).toBe(
+    expect(document.getElementById(OVERLAY_ROOT_ID)?.getAttribute('data-cliplens-mode')).toBe(
       'element',
     );
 
     controller.startLoadingRoi({ x: 30, y: 40, width: 220, height: 110 }, 12);
     const roiRoot = document.getElementById(OVERLAY_ROOT_ID)!;
-    expect(roiRoot.getAttribute('data-lenstext-mode')).toBe('roi');
+    expect(roiRoot.getAttribute('data-cliplens-mode')).toBe('roi');
 
     controller.renderResult(12, makeOcrResult(['Persistent ROI'], 220, 110));
-    expect(roiRoot.getAttribute('data-lenstext-mode')).toBe('roi');
-    expect(roiRoot.getAttribute('data-lenstext-state')).toBe('ready');
+    expect(roiRoot.getAttribute('data-cliplens-mode')).toBe('roi');
+    expect(roiRoot.getAttribute('data-cliplens-state')).toBe('ready');
 
-    expect(OVERLAY_STYLES).toContain(`#${OVERLAY_ROOT_ID}[data-lenstext-mode="roi"]::after`);
+    expect(OVERLAY_STYLES).toContain(`#${OVERLAY_ROOT_ID}[data-cliplens-mode="roi"]::after`);
     expect(OVERLAY_STYLES).toContain('pointer-events: none !important;');
   });
 });
@@ -595,7 +595,7 @@ describe('MarqueeController', () => {
 
     marquee.start({ onComplete, onCancel });
     const root = document.getElementById(MARQUEE_ROOT_ID)!;
-    const box = root.querySelector('.lenstext-marquee-box') as HTMLDivElement;
+    const box = root.querySelector('.cliplens-marquee-box') as HTMLDivElement;
 
     root.dispatchEvent(
       new MouseEvent('mousedown', {

@@ -1,11 +1,11 @@
-# LensText verification map
+# ClipLens verification map
 
-This directory is the maintained source for verifying the user-facing behavior of LensText (including the capabilities in [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)). Read this index before driving the extension, then follow the matching feature file as the recipe.
+This directory is the maintained source for verifying the user-facing behavior of ClipLens (including the capabilities in [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)). Read this index before driving the extension, then follow the matching feature file as the recipe.
 
 ## Baseline preconditions
 
-- Build and launch an isolated verification instance with `.agents/skills/verify-lenstext/scripts/control-lenstext launch --run-id "$RUN_ID" --rebuild`.
-- Export `CTRL=.agents/skills/verify-lenstext/scripts/control-lenstext` and `EVIDENCE=/tmp/lenstext-verify-evidence/$RUN_ID`.
+- Build and launch an isolated verification instance with `.agents/skills/verify-cliplens/scripts/control-cliplens launch --run-id "$RUN_ID" --rebuild`.
+- Export `CTRL=.agents/skills/verify-cliplens/scripts/control-cliplens` and `EVIDENCE=/tmp/cliplens-verify-evidence/$RUN_ID`.
 - Run `$CTRL doctor --run-id "$RUN_ID"` and confirm `ok: true` with active `extension_service_worker`, matching `build_matches_launch`, and healthy `fixture_server`.
 - Never drive a Chromium profile or instance that was not started by this verification run.
 
@@ -26,7 +26,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 
 ## Feature entry contract
 
-Each feature file starts with an H1 title and one paragraph describing the user-visible behavior, followed by four H2 sections in order: `Sub-features`, `How to get to it (user POV)`, `Driving it with control-lenstext`, and `Gotchas`.
+Each feature file starts with an H1 title and one paragraph describing the user-visible behavior, followed by four H2 sections in order: `Sub-features`, `How to get to it (user POV)`, `Driving it with control-cliplens`, and `Gotchas`.
 
 ## Features
 

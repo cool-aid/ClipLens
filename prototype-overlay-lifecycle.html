@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LensText — Overlay Lifecycle &amp; OCR State Prototype</title>
+  <title>ClipLens — Overlay Lifecycle &amp; OCR State Prototype</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -395,9 +395,9 @@
   <div class="container">
     <header>
       <div class="badge">Throwaway Logic Prototype · SPEC.md</div>
-      <h1>LensText — Overlay Lifecycle, CORS Fallback &amp; Offscreen OCR State Machine</h1>
+      <h1>ClipLens — Overlay Lifecycle, CORS Fallback &amp; Offscreen OCR State Machine</h1>
       <p class="question">
-        <strong>Question we are testing:</strong> Does LensText's single-overlay lifecycle hold together across its hardest edge cases —
+        <strong>Question we are testing:</strong> Does ClipLens's single-overlay lifecycle hold together across its hardest edge cases —
         specifically CORS-blocked fallback to visible-tab capture, WebGPU-to-WASM fallback, mid-flight image replacement with stale OCR results arriving late,
         images removed from the page by SPAs/carousels, and keeping the overlay open when clicking outside into TransMatrix?
       </p>
@@ -459,11 +459,11 @@
   </div>
 
   <!-- =========================================================================
-       PORTABLE PURE MODULE (Liftable into LensText core)
+       PORTABLE PURE MODULE (Liftable into ClipLens core)
        Zero DOM, zero window/document references, pure (state, event) => state.
        ========================================================================= -->
   <script>
-    const LensTextLifecycle = (() => {
+    const ClipLensLifecycle = (() => {
       function createInitialState(overrides = {}) {
         const base = {
           nextRequestId: 1,
@@ -489,7 +489,7 @@
           },
           lastOutcome: {
             accepted: true,
-            summary: 'Page loaded. LensText is idle and waiting for a right-click on an image.',
+            summary: 'Page loaded. ClipLens is idle and waiting for a right-click on an image.',
             changedFields: [],
             effects: [],
           },
@@ -593,7 +593,7 @@
                 state,
                 next,
                 false,
-                'Cannot start LensText: no right-clicked image is tracked on this page.',
+                'Cannot start ClipLens: no right-clicked image is tracked on this page.',
                 []
               );
             }
@@ -834,7 +834,7 @@
                 next,
                 true,
                 'Clicked outside onto TransMatrix floating trigger. Overlay intentionally stayed OPEN and kept the selection intact.',
-                ['TransMatrix renders at z-index: 2147483647 above LensText (2147483640)', 'LensText ignores outside clicks by design']
+                ['TransMatrix renders at z-index: 2147483647 above ClipLens (2147483640)', 'ClipLens ignores outside clicks by design']
               );
             }
             return finalize(
@@ -894,7 +894,7 @@
                 state,
                 next,
                 true,
-                `Host page removed ${next.trackedTarget.label} from the DOM before LensText was triggered.`,
+                `Host page removed ${next.trackedTarget.label} from the DOM before ClipLens was triggered.`,
                 ['Tracked <img> is now marked disconnected']
               );
             }
@@ -946,10 +946,10 @@
         title: '1. Happy Path + TransMatrix',
         description:
           'Standard same-origin image with WebGPU available. Watch how the overlay mounts, stays open when clicking outside into TransMatrix, and keeps the offscreen engine warm after Escape dismissal.',
-        setup: () => LensTextLifecycle.createInitialState(),
+        setup: () => ClipLensLifecycle.createInitialState(),
         steps: [
           { label: 'Right-click Image A (same-origin)', hint: 'Tracks the exact <img>', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Manga Page)', originType: 'same-origin' } },
-          { label: 'Click "Select Text with LensText"', hint: 'Mounts loading portal', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Click "Select Text with ClipLens"', hint: 'Mounts loading portal', event: { type: 'TRIGGER_CONTEXT_MENU' } },
           { label: 'Direct full-res read succeeds (Path A)', hint: 'Starts offscreen OCR', event: { type: 'DIRECT_READ_SUCCEEDED' } },
           { label: 'On-device OCR finishes (6 lines)', hint: 'Mounts light-DOM spans', event: { type: 'OCR_SUCCEEDED', lines: 6 } },
           { label: 'User drags selection over image text', hint: 'Native light-DOM selection', event: { type: 'USER_SELECTS_TEXT' } },
@@ -962,10 +962,10 @@
         title: '2. CORS Fallback + WASM',
         description:
           'Cross-origin image that blocks direct canvas/fetch reading on a machine without WebGPU. Watch Path A fall back cleanly to visible-tab capture (Path B) and WebGPU fall back to WASM.',
-        setup: () => LensTextLifecycle.createInitialState({ engine: { webgpuAvailable: false } }),
+        setup: () => ClipLensLifecycle.createInitialState({ engine: { webgpuAvailable: false } }),
         steps: [
           { label: 'Right-click Image B (cross-origin CDN)', hint: 'CORS-blocked image', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (Third-Party Infographic)', originType: 'cors-blocked' } },
-          { label: 'Click "Select Text with LensText"', hint: 'Starts acquisition', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Click "Select Text with ClipLens"', hint: 'Starts acquisition', event: { type: 'TRIGGER_CONTEXT_MENU' } },
           { label: 'Direct read blocked by CORS → Path B tab capture', hint: 'Uses activeTab + DPR crop', event: { type: 'DIRECT_READ_BLOCKED_CORS' } },
           { label: 'On-device OCR finishes via WASM fallback', hint: 'Normalizes crop coords back', event: { type: 'OCR_SUCCEEDED', lines: 9 } },
         ],
@@ -974,14 +974,14 @@
         id: 'mid-flight-race',
         title: '3. Mid-Flight Replacement Race',
         description:
-          'User triggers LensText on Image A, then immediately switches to Image B before Image A finishes OCR. Watch the request ID guard discard Image A\'s late result so it never overwrites Image B.',
-        setup: () => LensTextLifecycle.createInitialState(),
+          'User triggers ClipLens on Image A, then immediately switches to Image B before Image A finishes OCR. Watch the request ID guard discard Image A\'s late result so it never overwrites Image B.',
+        setup: () => ClipLensLifecycle.createInitialState(),
         steps: [
           { label: 'Right-click Image A', hint: 'Target A', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Manga Page)', originType: 'same-origin' } },
-          { label: 'Trigger LensText on Image A', hint: 'Request #1 starts', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Trigger ClipLens on Image A', hint: 'Request #1 starts', event: { type: 'TRIGGER_CONTEXT_MENU' } },
           { label: 'Direct read succeeds for Image A', hint: 'OCR running for #1', event: { type: 'DIRECT_READ_SUCCEEDED' } },
           { label: 'Right-click Image B before #1 finishes', hint: 'Target switches to B', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (Diagram)', originType: 'same-origin' } },
-          { label: 'Trigger LensText on Image B', hint: 'Replaces #1 with Request #2', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Trigger ClipLens on Image B', hint: 'Replaces #1 with Request #2', event: { type: 'TRIGGER_CONTEXT_MENU' } },
           { label: 'Direct read succeeds for Image B', hint: 'OCR running for #2', event: { type: 'DIRECT_READ_SUCCEEDED' } },
           { label: 'Late OCR result from Image A (#1) arrives', hint: 'Must be discarded!', event: { type: 'STALE_OCR_ARRIVED' } },
           { label: 'OCR finishes for Image B (#2)', hint: 'Mounts cleanly on Image B', event: { type: 'OCR_SUCCEEDED', lines: 4 } },
@@ -992,14 +992,14 @@
         title: '4. Disappearing Image (SPA / Carousel)',
         description:
           'Tests two tricky DOM-removal cases: (a) an active overlay whose underlying <img> is removed during SPA navigation, and (b) clicking the context menu after the right-clicked image was already removed.',
-        setup: () => LensTextLifecycle.createInitialState(),
+        setup: () => ClipLensLifecycle.createInitialState(),
         steps: [
           { label: 'Right-click Image A', hint: 'Track image in carousel', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Carousel Slide)', originType: 'same-origin' } },
-          { label: 'Trigger LensText', hint: 'Starts acquisition', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Trigger ClipLens', hint: 'Starts acquisition', event: { type: 'TRIGGER_CONTEXT_MENU' } },
           { label: 'Direct read succeeds & OCR finishes', hint: 'Overlay becomes active', event: { type: 'DIRECT_READ_SUCCEEDED' } },
           { label: 'Finish OCR (5 lines)', hint: 'Overlay mounted', event: { type: 'OCR_SUCCEEDED', lines: 5 } },
           { label: 'Carousel removes Image A from DOM', hint: 'Auto-dismisses overlay', event: { type: 'IMAGE_REMOVED_FROM_DOM', imageId: 'img-a' } },
-          { label: 'Try triggering LensText again on that removed image', hint: 'Rejected with brief notice', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Try triggering ClipLens again on that removed image', hint: 'Rejected with brief notice', event: { type: 'TRIGGER_CONTEXT_MENU' } },
         ],
       },
       {
@@ -1007,14 +1007,14 @@
         title: '5. Off-Screen CORS & No Text',
         description:
           'Tests two edge cases: a CORS-blocked image scrolled off-screen before Path B can capture it, and an image where OCR succeeds cleanly but finds zero text.',
-        setup: () => LensTextLifecycle.createInitialState(),
+        setup: () => ClipLensLifecycle.createInitialState(),
         steps: [
           { label: 'Right-click Image B (cross-origin)', hint: 'CORS-blocked image', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (Third-Party Photo)', originType: 'cors-blocked' } },
           { label: 'Scroll Image B out of viewport', hint: 'No longer visible on screen', event: { type: 'TOGGLE_VIEWPORT' } },
-          { label: 'Trigger LensText', hint: 'Tries Path A first', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Trigger ClipLens', hint: 'Tries Path A first', event: { type: 'TRIGGER_CONTEXT_MENU' } },
           { label: 'CORS blocks Path A → Path B tries tab capture', hint: 'Fails cleanly with notice', event: { type: 'DIRECT_READ_BLOCKED_CORS' } },
           { label: 'Right-click Image A (same-origin photo with no text)', hint: 'Switch to clean photo', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Landscape Photo)', originType: 'same-origin' } },
-          { label: 'Trigger LensText & finish Path A', hint: 'Replaces notice', event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Trigger ClipLens & finish Path A', hint: 'Replaces notice', event: { type: 'TRIGGER_CONTEXT_MENU' } },
           { label: 'Direct read succeeds', hint: 'Runs OCR', event: { type: 'DIRECT_READ_SUCCEEDED' } },
           { label: 'OCR finishes with 0 text regions', hint: 'Shows "No text detected"', event: { type: 'OCR_NO_TEXT' } },
         ],
@@ -1027,7 +1027,7 @@
         actions: [
           { label: 'Right-click Image A (same-origin)', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-a', label: 'Image A (Same-Origin)', originType: 'same-origin' } },
           { label: 'Right-click Image B (CORS-blocked)', event: { type: 'RIGHT_CLICK_IMAGE', imageId: 'img-b', label: 'Image B (CORS-Blocked)', originType: 'cors-blocked' } },
-          { label: 'Click "Select Text with LensText"', primary: true, event: { type: 'TRIGGER_CONTEXT_MENU' } },
+          { label: 'Click "Select Text with ClipLens"', primary: true, event: { type: 'TRIGGER_CONTEXT_MENU' } },
         ],
       },
       {
@@ -1059,12 +1059,12 @@
       },
     ];
 
-    let state = LensTextLifecycle.createInitialState();
+    let state = ClipLensLifecycle.createInitialState();
     let activeScenarioId = SCENARIOS[0].id;
     let scenarioStepIndex = 0;
 
     function dispatch(event, fromScenario = false) {
-      state = LensTextLifecycle.transition(state, event);
+      state = ClipLensLifecycle.transition(state, event);
       if (fromScenario) {
         scenarioStepIndex += 1;
       }
@@ -1159,7 +1159,7 @@
       const modelLabel = e.modelStatus === 'ready' ? 'Ready' : e.modelStatus === 'loading' ? 'Loading' : e.modelStatus === 'error' ? 'Error' : 'Idle';
       document.getElementById('popupPreview').innerHTML = `
         <div><strong>Toolbar Status Popup preview:</strong> Backend: <strong>${backendLabel}</strong> · Model: <strong>${modelLabel}</strong></div>
-        <div class="subtitle">Right-click any image → Select Text with LensText</div>
+        <div class="subtitle">Right-click any image → Select Text with ClipLens</div>
       `;
 
       // 4. Guided walkthroughs
@@ -1244,7 +1244,7 @@
     }
 
     document.getElementById('resetBtn').addEventListener('click', () => {
-      state = LensTextLifecycle.createInitialState();
+      state = ClipLensLifecycle.createInitialState();
       scenarioStepIndex = 0;
       render();
     });

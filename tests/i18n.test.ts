@@ -87,9 +87,9 @@ describe('public/_locales/*/messages.json catalogs', () => {
       }
 
       // Preserve brand name across locales.
-      expect(catalog.commandCaptureRegion!.message, `${locale} command brand`).toContain('LensText');
-      expect(catalog.contextMenuSelectText!.message, `${locale} menu brand`).toContain('LensText');
-      expect(catalog.overlayCloseAria!.message, `${locale} overlay close brand`).toContain('LensText');
+      expect(catalog.commandCaptureRegion!.message, `${locale} command brand`).toContain('ClipLens');
+      expect(catalog.contextMenuSelectText!.message, `${locale} menu brand`).toContain('ClipLens');
+      expect(catalog.overlayCloseAria!.message, `${locale} overlay close brand`).toContain('ClipLens');
 
       // Ensure bundled CATALOGS matches disk JSON.
       expect(Object.keys(CATALOGS[locale]).sort()).toEqual(enKeys);
@@ -339,24 +339,24 @@ describe('live overlay and marquee translation refresh', () => {
     overlay.startLoading(img, 1);
 
     const root = document.getElementById(OVERLAY_ROOT_ID)!;
-    const selectAllBtn = root.querySelector('.lenstext-select-all') as HTMLButtonElement;
-    const closeBtn = root.querySelector('.lenstext-close') as HTMLButtonElement;
+    const selectAllBtn = root.querySelector('.cliplens-select-all') as HTMLButtonElement;
+    const closeBtn = root.querySelector('.cliplens-close') as HTMLButtonElement;
 
     expect(selectAllBtn.textContent).toBe('Select All');
-    expect(root.querySelector('.lenstext-status')?.textContent).toBe('Analyzing image…');
+    expect(root.querySelector('.cliplens-status')?.textContent).toBe('Analyzing image…');
 
     setActiveUiLanguage('zh_CN');
     overlay.refreshTranslations();
 
     expect(selectAllBtn.textContent).toBe('全选');
     expect(selectAllBtn.getAttribute('aria-label')).toBe('全选');
-    expect(closeBtn.getAttribute('aria-label')).toBe('关闭 LensText 叠加层');
-    expect(root.querySelector('.lenstext-status')?.textContent).toBe('正在分析图片…');
+    expect(closeBtn.getAttribute('aria-label')).toBe('关闭 ClipLens 叠加层');
+    expect(root.querySelector('.cliplens-status')?.textContent).toBe('正在分析图片…');
 
     overlay.showNoticeKey(1, 'errDrmProtected', 'error');
     setActiveUiLanguage('de');
     overlay.refreshTranslations();
-    expect(root.querySelector('.lenstext-status')?.textContent).toBe(
+    expect(root.querySelector('.cliplens-status')?.textContent).toBe(
       'DRM-geschützte Videoframes können nicht gescannt werden',
     );
 
@@ -364,7 +364,7 @@ describe('live overlay and marquee translation refresh', () => {
     overlay.showNotice(1, 'HTTP 502 Bad Gateway', 'error');
     setActiveUiLanguage('ja');
     overlay.refreshTranslations();
-    expect(root.querySelector('.lenstext-status')?.textContent).toBe('HTTP 502 Bad Gateway');
+    expect(root.querySelector('.cliplens-status')?.textContent).toBe('HTTP 502 Bad Gateway');
 
     overlay.dismiss();
   });
@@ -374,7 +374,7 @@ describe('live overlay and marquee translation refresh', () => {
     const marquee = new MarqueeController();
     marquee.start({ onComplete: vi.fn() });
 
-    const hint = document.querySelector(`#${MARQUEE_ROOT_ID} .lenstext-marquee-hint`)!;
+    const hint = document.querySelector(`#${MARQUEE_ROOT_ID} .cliplens-marquee-hint`)!;
     expect(hint.textContent).toBe('Drag to select a region · Esc to cancel');
 
     setActiveUiLanguage('de');

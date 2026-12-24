@@ -2,8 +2,8 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   manifest: {
-    name: 'LensText - Offline OCR & 100% Private Text Extractor',
-    short_name: 'LensText',
+    name: 'ClipLens - Offline OCR & 100% Private Text Extractor',
+    short_name: 'ClipLens',
     version: '0.1.2',
     default_locale: 'en',
     description: '__MSG_extDescription__',

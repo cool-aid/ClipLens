@@ -3,10 +3,10 @@
     "message": "Livello di testo per immagini web, video in pausa e aree dello schermo, con OCR WebGPU/WASM sul dispositivo."
   },
   "commandCaptureRegion": {
-    "message": "Cattura un’area dello schermo con LensText"
+    "message": "Cattura un’area dello schermo con ClipLens"
   },
   "contextMenuSelectText": {
-    "message": "Seleziona testo con LensText"
+    "message": "Seleziona testo con ClipLens"
   },
   "popupSubtitle": {
     "message": "OCR sul dispositivo"
@@ -189,7 +189,7 @@
     "message": "Seleziona tutto il testo"
   },
   "overlayCloseAria": {
-    "message": "Chiudi il livello LensText"
+    "message": "Chiudi il livello ClipLens"
   },
   "overlayCloseTitle": {
     "message": "Chiudi (Esc)"
