@@ -8,6 +8,11 @@
  */
 
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DEMO_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../demo-video/page');
 
 const argv = process.argv.slice(2);
 function getArg(flag, fallback = null) {
@@ -179,6 +184,15 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ ok: true, pid: process.pid, port }));
     return;
+  }
+
+  if ((url.pathname === '/fixture.html' && url.searchParams.get('demo') === '1') || url.pathname === '/demo.html' || url.pathname === '/demo/Inter.ttf') {
+    const file = path.join(DEMO_DIR, url.pathname !== '/demo/Inter.ttf' ? 'live-demo.html' : 'Inter.ttf');
+    if (fs.existsSync(file)) {
+      res.writeHead(200, { 'Content-Type': file.endsWith('.html') ? 'text/html; charset=utf-8' : 'font/ttf' });
+      res.end(fs.readFileSync(file));
+      return;
+    }
   }
 
   if (url.pathname === '/' || url.pathname === '/fixture.html') {
