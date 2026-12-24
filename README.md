@@ -6,11 +6,7 @@ Because the text layer lives directly in the light DOM (rather than inside a Sha
 
 ## Demo
 
-
-
-https://github.com/user-attachments/assets/6723d098-83db-4743-961b-719a137f8d00
-
-
+https://github.com/user-attachments/assets/a6269dc6-47f1-4df6-a353-f668bed573f0
 
 ## Install
 
