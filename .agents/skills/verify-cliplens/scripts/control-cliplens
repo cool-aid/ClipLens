@@ -570,23 +570,22 @@ async function cmdTriggerElement() {
     })()`);
 
     if (!hasRuntime) {
-      const isMac = process.platform === 'darwin';
-      const modifiers = (isMac ? 4 : 2) | 8;
+      const modifiers = 1 | 8; // Alt/Option(1) + Shift(8)
       await cdp.send('Input.dispatchKeyEvent', {
         type: 'rawKeyDown',
         modifiers,
-        key: 'S',
-        code: 'KeyS',
-        windowsVirtualKeyCode: 83,
-        nativeVirtualKeyCode: 83,
+        key: 'X',
+        code: 'KeyX',
+        windowsVirtualKeyCode: 88,
+        nativeVirtualKeyCode: 88,
       });
       await cdp.send('Input.dispatchKeyEvent', {
         type: 'keyUp',
         modifiers,
-        key: 'S',
-        code: 'KeyS',
-        windowsVirtualKeyCode: 83,
-        nativeVirtualKeyCode: 83,
+        key: 'X',
+        code: 'KeyX',
+        windowsVirtualKeyCode: 88,
+        nativeVirtualKeyCode: 88,
       });
       const deadline = Date.now() + 5000;
       let mounted = false;
@@ -662,26 +661,26 @@ async function cmdTriggerCommand() {
   try {
     await waitForPageReady(cdp, 'fixture');
     const isMac = process.platform === 'darwin';
-    const modifiers = (isMac ? 4 : 2) | 8; // Meta(4) or Ctrl(2) + Shift(8)
+    const modifiers = 1 | 8; // Alt/Option(1) + Shift(8)
     await cdp.send('Input.dispatchKeyEvent', {
       type: 'rawKeyDown',
       modifiers,
-      key: 'S',
-      code: 'KeyS',
-      windowsVirtualKeyCode: 83,
-      nativeVirtualKeyCode: 83,
+      key: 'X',
+      code: 'KeyX',
+      windowsVirtualKeyCode: 88,
+      nativeVirtualKeyCode: 88,
     });
     await cdp.send('Input.dispatchKeyEvent', {
       type: 'keyUp',
       modifiers,
-      key: 'S',
-      code: 'KeyS',
-      windowsVirtualKeyCode: 83,
-      nativeVirtualKeyCode: 83,
+      key: 'X',
+      code: 'KeyX',
+      windowsVirtualKeyCode: 88,
+      nativeVirtualKeyCode: 88,
     });
     await sleep(200);
     process.stdout.write(
-      JSON.stringify({ ok: true, chord: isMac ? 'Command+Shift+S' : 'Ctrl+Shift+S' }) + '\n',
+      JSON.stringify({ ok: true, chord: isMac ? 'Option+Shift+X' : 'Alt+Shift+X' }) + '\n',
     );
   } finally {
     cdp.close();

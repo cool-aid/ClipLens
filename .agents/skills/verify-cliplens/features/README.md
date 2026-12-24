@@ -32,6 +32,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 - [Image OCR overlay](./image-ocr-overlay.md) covers element-bound `<img>` OCR, light-DOM text selection, outside-click persistence, single-overlay replacement, and `Escape`/Close (`×`) dismissal.
 - [Popup status](./popup-status.md) covers toolbar popup engine status, resolved backend (`WebGPU`/`WASM`), 7 optional OCR language pack controls, the 10-locale UI language picker, and the **Capture Region** entry point.
-- [ROI marquee capture](./roi-marquee-capture.md) covers `Ctrl+Shift+S` / popup region capture, dimmed crosshair scrim, cancellation (`Escape` / sub-8×8px drag), scrim-free `captureVisibleTab` crop, and fixed ROI text overlay.
+- [ROI marquee capture](./roi-marquee-capture.md) covers `Alt+Shift+X` / popup region capture, dimmed crosshair scrim, cancellation (`Escape` / sub-8×8px drag), scrim-free `captureVisibleTab` crop, and fixed ROI text overlay.
 - [Paused video OCR](./paused-video-ocr.md) covers right-click `<video>` OCR, auto-pausing playing videos, Path A direct frame extraction, fullscreen top-layer mounting, and `play`/`seeking` auto-dismissal.
 - [Select All and TransMatrix interop](./select-all-and-interop.md) covers the **Select All** overlay button, chrome exclusion, `selectionchange` dispatch without clipboard mutation, and side-by-side TransMatrix trigger verification.

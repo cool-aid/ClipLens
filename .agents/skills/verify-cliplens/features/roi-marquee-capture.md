@@ -1,18 +1,18 @@
 # ROI marquee capture
 
-Lets users press `Ctrl+Shift+S` (`Command+Shift+S` on macOS) or click **Capture Region** in the toolbar popup to drag a rectangle over any visible part of the viewport (such as `<canvas>`, CSS backgrounds, or sub-regions of screenshots), run on-device OCR on the DPR-cropped region, and interact with a fixed light-DOM text overlay.
+Lets users press `Alt+Shift+X` (`Option+Shift+X` on macOS) or click **Capture Region** in the toolbar popup to drag a rectangle over any visible part of the viewport (such as `<canvas>`, CSS backgrounds, or sub-regions of screenshots), run on-device OCR on the DPR-cropped region, and interact with a fixed light-DOM text overlay.
 
 ## Sub-features
 
-- `roi-hotkey-entry`: Pressing `Ctrl+Shift+S` (`Command+Shift+S` on macOS) mounts `#cliplens-marquee-root` over the viewport.
-- `roi-cancel-escape`: Pressing `Escape` (or `Ctrl+Shift+S` again) removes `#cliplens-marquee-root` without starting OCR.
+- `roi-hotkey-entry`: Pressing `Alt+Shift+X` (`Option+Shift+X` on macOS) mounts `#cliplens-marquee-root` over the viewport.
+- `roi-cancel-escape`: Pressing `Escape` (or `Alt+Shift+X` again) removes `#cliplens-marquee-root` without starting OCR.
 - `roi-cancel-tiny-drag`: Clicking or dragging a rectangle smaller than 8×8 CSS pixels cancels cleanly without mounting an error overlay.
 - `roi-canvas-capture`: Dragging over `#fixture-canvas-roi` hides the scrim before `captureVisibleTab`, runs OCR on the cropped pixels, and mounts `#cliplens-overlay-root[data-cliplens-state="ready"]` recognizing `"ROI CAPTURE TARGET"` and `"CANVAS REGION 2026"`.
 - `roi-fixed-persist`: Clicking `#outside-area` keeps the ROI overlay mounted until Close (`×`) or `Escape`.
 
 ## How to get to it (user POV)
 
-1. Press `Ctrl+Shift+S` (`Command+Shift+S` on macOS) or open the ClipLens toolbar popup and click **Capture Region**.
+1. Press `Alt+Shift+X` (`Option+Shift+X` on macOS) or open the ClipLens toolbar popup and click **Capture Region**.
 2. Drag a rectangle over any text on screen (e.g., a `<canvas>` or video frame) and release.
 3. Drag-select or click **Select All** on the mounted text layer, then dismiss with Close (`×`) or `Escape`.
 
@@ -60,6 +60,6 @@ Preconditions: Launched instance passes `$CTRL doctor --run-id "$RUN_ID"` and `$
 
 ## Gotchas
 
-- `chrome.commands` shortcuts (`Ctrl+Shift+S` / `Command+Shift+S`) are handled by Chromium's browser-level accelerator layer; headless CDP `Input.dispatchKeyEvent` may not trigger browser-level extension commands on every OS. If `trigger-command` does not fire `chrome.commands.onCommand` in headless mode, re-run with `--headed` or test the popup **Capture Region** entry point and report the headless command precondition explicitly.
+- `chrome.commands` shortcuts (`Alt+Shift+X` / `Option+Shift+X`) are handled by Chromium's browser-level accelerator layer; headless CDP `Input.dispatchKeyEvent` may not trigger browser-level extension commands on every OS. If `trigger-command` does not fire `chrome.commands.onCommand` in headless mode, re-run with `--headed` or test the popup **Capture Region** entry point and report the headless command precondition explicitly.
 - The popup **Capture Region** route cannot grant `activeTab` when `popup.html` is opened as a regular tab over CDP; only the hotkey route (`trigger-command`) proves the full capture. The ROI overlay also dismisses on relevant page scroll, `popstate`/`hashchange`, and `fullscreenchange`, and the marquee also cancels on right-click and exiting fullscreen (`fullscreenchange` when `document.fullscreenElement` becomes `null`; entering fullscreen re-hosts the marquee).
-- `trigger-command` works headless on macOS (`Command+Shift+S`).
+- `trigger-command` works headless on macOS (`Option+Shift+X`).

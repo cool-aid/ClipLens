@@ -101,8 +101,8 @@ function renderPopupTip(): void {
   if (!tipEl) return;
   const tokens: Record<string, () => HTMLElement> = {
     '\u0000CAPTURE\u0000': () => Object.assign(document.createElement('strong'), { textContent: t('captureRegion') }),
-    '\u0000WIN\u0000': () => Object.assign(document.createElement('span'), { className: 'tip-shortcut', textContent: 'Ctrl+Shift+S' }),
-    '\u0000MAC\u0000': () => Object.assign(document.createElement('span'), { className: 'tip-shortcut', textContent: 'Cmd+Shift+S' }),
+    '\u0000WIN\u0000': () => Object.assign(document.createElement('span'), { className: 'tip-shortcut', textContent: 'Alt+Shift+X' }),
+    '\u0000MAC\u0000': () => Object.assign(document.createElement('span'), { className: 'tip-shortcut', textContent: 'Option+Shift+X' }),
   };
   const parts = t('popupTip', Object.keys(tokens)).split(/(\u0000(?:CAPTURE|WIN|MAC)\u0000)/);
   const frag = document.createDocumentFragment();
@@ -425,7 +425,7 @@ if (typeof document !== 'undefined') {
   const init = () => {
     const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: { platform?: string } }) : null;
     const isMac = /mac/i.test(nav?.userAgentData?.platform || nav?.platform || nav?.userAgent || '');
-    setText('capture-shortcut-badge', isMac ? 'Cmd+Shift+S' : 'Ctrl+Shift+S');
+    setText('capture-shortcut-badge', isMac ? 'Option+Shift+X' : 'Alt+Shift+X');
     ensurePackRowsMounted();
     applyTranslations();
 

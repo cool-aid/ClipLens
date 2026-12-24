@@ -1,6 +1,6 @@
 ---
 name: verify-cliplens
-description: "Verify the ClipLens Chrome MV3 extension end to end in an isolated Chromium instance — driving element-bound image OCR, paused video frame OCR, Ctrl+Shift+S / popup ROI marquee capture, light-DOM text selection, Select All, toolbar popup status, and side-by-side TransMatrix interop. Use whenever you need to prove UI or extension behavior against the real built extension."
+description: "Verify the ClipLens Chrome MV3 extension end to end in an isolated Chromium instance — driving element-bound image OCR, paused video frame OCR, Alt+Shift+X / popup ROI marquee capture, light-DOM text selection, Select All, toolbar popup status, and side-by-side TransMatrix interop. Use whenever you need to prove UI or extension behavior against the real built extension."
 ---
 
 # Verify ClipLens
@@ -9,7 +9,7 @@ ClipLens is a Chrome Manifest V3 extension built with WXT and vanilla TypeScript
 
 1. **Extension Popup** (`chrome-extension://<id>/popup.html`) — engine backend (`Standby` → `WebGPU`/`WASM`), recognition pack, 7 optional OCR language pack install/remove controls (Korean, European Latin, Cyrillic, Arabic, Devanagari, Thai, Greek), UI language picker (10 locales), and (per [spec-roi-video-select-all.md](../../../../docs/spec-roi-video-select-all.md)) the **Capture Region** button.
 2. **Light-DOM OCR Overlay** (`#cliplens-overlay-root` on any webpage or inside `document.fullscreenElement`) — transparent reading-order `.cliplens-line` spans for native `window.getSelection()` drag-selection, Close (`×`) button, **Select All** button, and loading/empty/error status notices.
-3. **ROI Marquee Capture Scrim** (`#cliplens-marquee-root`) — full-viewport crosshair selection scrim triggered by `Ctrl+Shift+S` (`Command+Shift+S` on macOS) or the popup **Capture Region** button.
+3. **ROI Marquee Capture Scrim** (`#cliplens-marquee-root`) — full-viewport crosshair selection scrim triggered by `Alt+Shift+X` (`Option+Shift+X` on macOS) or the popup **Capture Region** button.
 4. **Background Service Worker & Offscreen OCR Engine** (`background.js`, `offscreen.html`) — context menu (`Select Text with ClipLens`), `chrome.commands` handler, `chrome.tabs.captureVisibleTab` Path B / ROI cropping, and on-device `onnxruntime-web` PP-OCRv4/v5 inference.
 
 All commands below use the bundled executable helper:
@@ -95,7 +95,7 @@ Proof standards:
 - **Real user path:** Drive real mouse drags, clicks, key presses, and real on-device ONNX inference through the loaded MV3 extension. Never inject fake OCR results or mutate overlay DOM directly.
 - **Action + resulting state:** Capture both the trigger/action output and the resulting DOM snapshot (`.json`) + PNG screenshot (`.png`) showing the recognized text layer and selection state.
 - **Side effects:** Verify `window.getSelection().toString()` via `$CTRL selection`, verify video `paused` / `fullscreenElementId` via `$CTRL snapshot`, and verify TransMatrix floating trigger presence when running side-by-side.
-- **Headless caveats:** Headless Chromium does not open OS native context menus, and ClipLens injects `overlay-runtime.js` on demand via `activeTab` (no `<all_urls>` host permission). `trigger-element` therefore ensures `overlay-runtime.js` is loaded on the fixture tab via the real `capture-region` keyboard command (`Command+Shift+S` / `Ctrl+Shift+S` + `Escape`) if needed, then dispatches a real `contextmenu` event on the target element and triggers the background `CLIPLENS_START_ANALYSIS` message path (with `mediaType`). For `chrome.commands` (`Ctrl+Shift+S`), verify in `--headed` mode if headless CDP swallows OS-level extension command chords on your OS.
+- **Headless caveats:** Headless Chromium does not open OS native context menus, and ClipLens injects `overlay-runtime.js` on demand via `activeTab` (no `<all_urls>` host permission). `trigger-element` therefore ensures `overlay-runtime.js` is loaded on the fixture tab via the real `capture-region` keyboard command (`Option+Shift+X` / `Alt+Shift+X` + `Escape`) if needed, then dispatches a real `contextmenu` event on the target element and triggers the background `CLIPLENS_START_ANALYSIS` message path (with `mediaType`). For `chrome.commands` (`Alt+Shift+X`), verify in `--headed` mode if headless CDP swallows OS-level extension command chords on your OS.
 
 ## Cleanup
 

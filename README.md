@@ -1,6 +1,6 @@
 # ClipLens
 
-**ClipLens** is a standalone, privacy-first Chrome Manifest V3 extension that adds an on-demand Live Text overlay to webpage images, paused video frames, and screen regions. Right-click an image or video and choose **Select Text with ClipLens**—or press `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) / click **Capture Region** in the popup—to run 100% on-device OCR (WebGPU with automatic WASM fallback) inside an offscreen document and mount a transparent, selectable text layer in the page's light DOM.
+**ClipLens** is a standalone, privacy-first Chrome Manifest V3 extension that adds an on-demand Live Text overlay to webpage images, paused video frames, and screen regions. Right-click an image or video and choose **Select Text with ClipLens**—or press `Alt+Shift+X` (`Option+Shift+X` on macOS) / click **Capture Region** in the popup—to run 100% on-device OCR (WebGPU with automatic WASM fallback) inside an offscreen document and mount a transparent, selectable text layer in the page's light DOM.
 
 Because the text layer lives directly in the light DOM (rather than inside a Shadow Root), native drag-selection, standard copy shortcuts (`Ctrl/Cmd+C`), and other selection-based browser extensions work seamlessly alongside ClipLens without any special integration.
 
@@ -25,7 +25,7 @@ For ready-to-use builds, download the latest stable version from [GitHub Release
 ## Features
 
 - **Minimal permissions**: Uses only `activeTab`, `contextMenus`, `offscreen`, `scripting`, and `storage`—no `<all_urls>` host permission.
-- **Images, paused videos, and screen regions**: Scan `<img>` elements and paused `<video>` frames from the right-click menu, or drag a marquee over any visible region with `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) or the popup's **Capture Region** button.
+- **Images, paused videos, and screen regions**: Scan `<img>` elements and paused `<video>` frames from the right-click menu, or drag a marquee over any visible region with `Alt+Shift+X` (`Option+Shift+X` on macOS) or the popup's **Capture Region** button.
 - **CORS-safe image acquisition**: Reads same-origin, CORS-enabled, `blob:`, and `data:` images at full natural resolution, and falls back to `chrome.tabs.captureVisibleTab` (DPR- and viewport-aware crop) when cross-origin restrictions block direct access.
 - **100% on-device & offline OCR**: Runs PP-OCRv5 mobile detection + multilingual recognition (English/Latin, Simplified & Traditional Chinese, Japanese) via `onnxruntime-web/webgpu` (WebGPU with automatic WASM fallback) using locally bundled runtime binaries and models. Optional multi-script language packs (**Korean**, **European (Latin)**, **Cyrillic**, **Arabic**, **Devanagari**, **Thai**, and **Greek**) can be downloaded on demand from the popup, cached offline, and auto-detected automatically.
 - **Layout & geometry aware**: Handles `object-fit` (`fill`, `contain`, `cover`, `none`, `scale-down`), `object-position`, rotated text quads, vertical CJK (`writing-mode: vertical-rl`), RTL text decoding (preserving embedded LTR runs for Arabic), multi-column reading order, and live resync via `ResizeObserver` and scroll/resize tracking.
@@ -74,7 +74,7 @@ npm run build
 
 1. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 2. Click **Load unpacked** and select `.output/chrome-mv3`.
-3. Navigate to any webpage, right-click an image or video and choose **Select Text with ClipLens**—or press `Ctrl+Shift+S` (`Cmd+Shift+S` on macOS) to capture a screen region.
+3. Navigate to any webpage, right-click an image or video and choose **Select Text with ClipLens**—or press `Alt+Shift+X` (`Option+Shift+X` on macOS) to capture a screen region.
 
 ### Development & Testing
 

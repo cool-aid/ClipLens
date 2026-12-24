@@ -11,8 +11,8 @@ export default defineConfig({
     commands: {
       'capture-region': {
         suggested_key: {
-          default: 'Ctrl+Shift+S',
-          mac: 'Command+Shift+S',
+          default: 'Alt+Shift+X',
+          mac: 'Alt+Shift+X',
         },
         description: '__MSG_commandCaptureRegion__',
       },

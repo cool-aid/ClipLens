@@ -179,11 +179,11 @@
       },
       "win": {
         "content": "$2",
-        "example": "Ctrl+Shift+S"
+        "example": "Alt+Shift+X"
       },
       "mac": {
         "content": "$3",
-        "example": "Cmd+Shift+S"
+        "example": "Option+Shift+X"
       }
     }
   },
