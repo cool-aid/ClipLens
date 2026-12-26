@@ -1,5 +1,7 @@
 # ClipLens
 
+English | [简体中文](README.zh-CN.md)
+
 **ClipLens** is a standalone, privacy-first Chrome Manifest V3 extension that adds an on-demand Live Text overlay to webpage images, paused video frames, and screen regions. Right-click an image or video and choose **Select Text with ClipLens**—or press `Alt+Shift+X` (`Option+Shift+X` on macOS) / click **Capture Region** in the popup—to run 100% on-device OCR (WebGPU with automatic WASM fallback) inside an offscreen document and mount a transparent, selectable text layer in the page's light DOM.
 
 Because the text layer lives directly in the light DOM (rather than inside a Shadow Root), native drag-selection, standard copy shortcuts (`Ctrl/Cmd+C`), and other selection-based browser extensions work seamlessly alongside ClipLens without any special integration.
